@@ -1,0 +1,5 @@
+#!/bin/bash
+# resv.sh <tag> [Name=value...] : pull, release, roll, then full push/pull mid-roll (roll held or released), 16 cases -> runs/resv3/<tag>_*.csv
+tag=$1; shift; EX="$@"; cd /home/claude/w/f22/bench; export BENCH_DATA=$PWD/data/airframe_cal.json; O=/home/claude/w/runs/resv3; T=4.1
+run(){ ias=$1; thr=$2; tvc=$3; cap=$4; dir=$5; rel=$6; cg=$7; shift 7; rp="rprof=0:0,2.3:0,2.31:1,$T:1"; [ "$rel" = "1" ] && rp="$rp,4.11:0,9:0" || rp="$rp,9:1"; dotnet bin/bench.dll one iasKmh=$ias trimT=3 throttle=-1 thr2=$thr thr2T=0 prof=0:1,2:1,2.01:0,$T:0,4.11:$dir,9:$dir $rp hold=5.5 post=0.2 DisableTVC=$tvc AoAPos=$cap NoTvcAoACapPos=$cap NoTvcThrCapPos=$cap MassTarget=29200 FuelFrac=1 MisStab=0.85 CgAftShift=$cg $EX csv=$O/${tag}_${ias}_${thr}_${tvc}_${cap}_${dir}_${rel}_${cg}.csv >/dev/null 2>&1 || echo ABORT $tag; }
+for cfg in "450 1 true 36 0.05" "450 1 true 45 0.0" "450 1 true 45 0.05" "320 0 false 36 0.0"; do set -- $cfg; for dir in -1 1; do run $1 $2 $3 $4 $dir 0 $5 & run $1 $2 $3 $4 $dir 1 $5 & wait; done; done 2>/dev/null

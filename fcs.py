@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fcs.py - one front door to the NO FCS kit (kit 5.0).
+"""fcs.py - one front door to the NO FCS kit (kit 5.1).
 
 Start here:
     python fcs.py                  what you can do, in plain words

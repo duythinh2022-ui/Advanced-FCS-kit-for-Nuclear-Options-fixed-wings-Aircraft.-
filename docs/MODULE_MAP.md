@@ -12,18 +12,18 @@ Line count of each file on each jet (— = the file does not exist on that jet).
 
 | Layer | File | F-22E | Ifrit | Revoker | Compass | Ternion | Su-30 | Vortex | J-20B | Role |
 |---|---|---|---|---|---|---|---|---|---|---|
-| LAW | `Allocator.cs` | 2733 | 1536 | 1445 | 1445 | 1449 | 1446 | 1878 | 1445 | Nonlinear control allocator: box-constrained Gauss-Newton over every effector's moment table; regularisation, pair costs, fight costs, reach pass + two-horizon pick, paired stab/TVC search, slip-frame weighting. |
+| LAW | `Allocator.cs` | 2741 | 1536 | 1445 | 1445 | 1449 | 1446 | 1878 | 1445 | Nonlinear control allocator: box-constrained Gauss-Newton over every effector's moment table; regularisation, pair costs, fight costs, reach pass + two-horizon pick, paired stab/TVC search, slip-frame weighting. |
 | LAW | `AsymCap.cs` | 410 | 410 | 410 | 410 | 410 | 410 | 410 | 410 | Asymmetric-load AoA cap: remaps the stick onto a reduced AoA limit when stores/damage leave too little lateral authority. |
 | LAW | `AsymShared.cs` | 2487 | 2405 | 2369 | 2390 | 2390 | 2390 | 2390 | 2390 | The asymmetric-load system shared by all seven jets since 17 Nov (FcsController is partial): sweep (AsymSweepPoint, coupled LP CplSolve, SwGather), cap (AsymStep, CplKnee, CplDemand, CapFilterStep), low-thrust authority cap, FuelTrimStep, DamageGateStep, AsymGate. Same text everywhere but the namespace (tools/asym_shared/checkshared.py); per-jet behaviour only through Plugin settings. |
-| LAW | `CapacityEstimator.cs` | 373 | 498 | 477 | 477 | 477 | 466 | 477 | 477 | Per-axis, per-side angular-acceleration capacity (measured + committed + allocator probe). The governor's only input about what the jet can still do. |
+| LAW | `CapacityEstimator.cs` | 473 | 498 | 477 | 477 | 477 | 466 | 477 | 477 | Per-axis, per-side angular-acceleration capacity (measured + committed + allocator probe). The governor's only input about what the jet can still do. |
 | LAW | `CoupledCap.cs` | 555 | 555 | 555 | 555 | 555 | 555 | 555 | 555 | Coupled asymmetric-load check (Ternion 0.2.2, all six since 12 Nov): per sweep AoA a small LP over every effector's moment points gives the flight-path roll left each way with the load, pitch held and no sideslip acceleration; the AoA cap sits where the weaker side falls to AsymCoupledReserveMax of the roll range (FindTop = the lower edge of the top over-threshold stretch). Off by default on the F-22E. |
-| LAW | `EstimatorJob.cs` | 142 | 142 | 142 | 142 | 142 | 142 | 142 | 142 | Threading (F-22E 3.0.4): runs the capacity estimator's allocator probes on a pool thread, on mirrored effectors and allocator; joined at the top of the next tick (the laws already read the previous tick's estimate). |
-| LAW | `FcsController.cs` | 11085 | 11856 | 11971 | 12074 | 12392 | 13814 | 13321 | 12674 | The whole flight control computer: air data, modes, pitch law, lateral law, reference-capacity governor, push plan, limits (asym/low-thrust/fin-loss/engine-out), INDI, allocator calls, ground steering, VMC, telemetry. Per-jet. |
+| LAW | `EstimatorJob.cs` | 144 | 142 | 142 | 142 | 142 | 142 | 142 | 142 | Threading (F-22E 3.0.4): runs the capacity estimator's allocator probes on a pool thread, on mirrored effectors and allocator; joined at the top of the next tick (the laws already read the previous tick's estimate). |
+| LAW | `FcsController.cs` | 11855 | 11856 | 11971 | 12074 | 12392 | 13814 | 13321 | 12674 | The whole flight control computer: air data, modes, pitch law, lateral law, reference-capacity governor, push plan, limits (asym/low-thrust/fin-loss/engine-out), INDI, allocator calls, ground steering, VMC, telemetry. Per-jet. |
 | LAW | `FcsMode.cs` | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 | Mode enum: Off, Ground, GearDownRate, AoAG, MPO, AIRate, Rate. |
 | LAW | `Lpf.cs` | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | First-order low-pass filter (scalar). |
 | LAW | `Lpf3.cs` | 23 | 23 | 23 | 23 | 23 | 23 | 23 | 23 | First-order low-pass filter (Vector3). |
 | LAW | `ParallelFcs.cs` | 327 | 327 | 327 | 327 | 327 | 327 | 327 | 327 | Threading (F-22E 3.1.0): the shared pool rules (FcsPool.Helpers = 1-3 helpers per jet), Claimable jobs the main thread can run inline, IndexFork fork-join, EffectorMirror copies. |
-| LAW | `RateTraj.cs` | 79 | 42 | 42 | 42 | 42 | 42 | 42 | 42 | Acceleration- and jerk-limited trajectory toward a target (command shaping of the pitch-rate target). |
+| LAW | `RateTraj.cs` | 93 | 42 | 42 | 42 | 42 | 42 | 42 | 42 | Acceleration- and jerk-limited trajectory toward a target (command shaping of the pitch-rate target). |
 | LAW | `Stovl.cs` | — | — | — | — | — | — | 6251 | — | Vortex: the F-35B-style STOVL laws - conversion on Flight Assist, translational-rate command in the hover, throttle as speed / ground-speed command with a zero-ground-speed detent, ship-relative hover, the lift-fan / roll-post / swivel-nozzle effector models fed to the same allocator. |
 | MODEL | `AirfoilTable.cs` | 93 | 134 | 134 | 134 | 134 | 134 | 134 | 134 | Lookup table of an airfoil's CL/CD vs AoA as the game samples it; knee / peak helpers. |
 | MODEL | `CantedTvc.cs` | — | — | — | — | — | 163 | — | — | Su-30: the AL-31FP single-axis nozzles canted 32 deg outboard. Each nozzle is one effector axis; symmetric = pitch, differential = proverse roll + yaw. |
@@ -32,7 +32,7 @@ Line count of each file on each jet (— = the file does not exist on that jet).
 | MODEL | `HingeFlapEffector.cs` | 44 | 44 | 394 | 386 | 386 | 386 | 391 | 422 | Revoker's inboard elevons: a hinged trailing-edge surface that is not a ControlSurface, driven and modelled by the FCS. |
 | MODEL | `IfritEffectors.cs` | — | 280 | 280 | 280 | 280 | 394 | 280 | 280 | SplitEffector (split decelerons: drag yaw) and TvcDiffEffector (differential/roll TVC about the symmetric angle). |
 | MODEL | `SlatEffector.cs` | 169 | — | — | — | — | — | — | — | F-22E 4.6.1: one slat as an allocator effector (droop away from its schedule), so the slats help roll and trim. |
-| MODEL | `SurfaceEffector.cs` | 1269 | 1141 | 1147 | 1147 | 1157 | 1258 | 1209 | 1282 | A game ControlSurface as an effector: its plate's moment at local AoA across its travel (game plate equation + airfoil), stall/reversal-aware, camber + downwash mirrors. |
+| MODEL | `SurfaceEffector.cs` | 1303 | 1141 | 1147 | 1147 | 1157 | 1258 | 1209 | 1282 | A game ControlSurface as an effector: its plate's moment at local AoA across its travel (game plate equation + airfoil), stall/reversal-aware, camber + downwash mirrors. |
 | MODEL | `SurfaceKind.cs` | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | Surface roles: Stabilator, Flaperon, Aileron, Rudder, Other. |
 | MODEL | `TvcEffector.cs` | 208 | 208 | 211 | 238 | 238 | 362 | 226 | 211 | Pitch thrust vectoring (symmetric nozzle angle) as an effector, from live thrust. |
 | MODEL | `TvcYawEffector.cs` | — | — | 145 | 145 | 145 | 145 | 145 | 145 | Yaw thrust vectoring (Revoker's single nozzle) as an effector about the pitch angle. Carried by the Revoker's descendants. |
@@ -69,7 +69,7 @@ Line count of each file on each jet (— = the file does not exist on that jet).
 | GLUE | `J20Bridge.cs` | — | — | — | — | — | — | — | 493 | J-20B: bridge to Reasonix.J20.AeroControl - drives the mod's hinged surfaces from the FCS tick and writes the poses back after the mod's step. |
 | GLUE | `MpPolicy.cs` | 370 | 370 | 370 | 370 | 370 | 370 | 370 | 370 | Multiplayer host policy: FCS only if the host runs it and allows it (HostAllowFcs), host-locked variant (HostLockVariant). |
 | GLUE | `Names.cs` | — | — | — | — | — | 52 | — | — | Su-30: maps the blueprint's L/R-prefixed part names (LCanard_struct, Left_stab_struct...) onto the lineage's _L/_R suffix scheme. |
-| GLUE | `Plugin.cs` | 2884 | 2469 | 2840 | 2912 | 3067 | 3623 | 3778 | 3127 | All config keys (player + Dev file), migrations, Harmony installation. |
+| GLUE | `Plugin.cs` | 2901 | 2469 | 2840 | 2912 | 3067 | 3623 | 3778 | 3127 | All config keys (player + Dev file), migrations, Harmony installation. |
 | GLUE | `Registry.cs` | 608 | 512 | 548 | 617 | 647 | 901 | 564 | 758 | Which aircraft get the FCS (IsF22 = aircraft match), one-time airframe setup, controller lifetime, surface ownership. |
 | GLUE | `StovlHooks.cs` | — | — | — | — | — | — | 420 | — | Vortex: game-side hooks of the STOVL laws - takes the SwivelDuctSystem's swivel command and the lift system's pitch/roll/yaw inputs from the allocator, and the engine throttle from the STOVL laws, while the FCS owns the lift system. |
 | GLUE | `StructureFix.cs` | — | — | — | — | 139 | — | — | — | Ternion: re-homes a part whose transform parent is an engine but which is jointed to the airframe, so a destroyed engine no longer takes the tail with it. |
@@ -99,18 +99,18 @@ whose column is smallest for the files you care about.
 
 | Layer | File | F-22E→Ifrit | Ifrit→Revoker | Revoker→Compass | Compass→Ternion | Ternion→Su-30 | Revoker→Vortex | Revoker→J-20B |
 |---|---|---|---|---|---|---|---|---|
-| LAW | `Allocator.cs` | 1481 | 141 | 2 | 10 | 17 | 469 | identical |
+| LAW | `Allocator.cs` | 1493 | 141 | 2 | 10 | 17 | 469 | identical |
 | LAW | `AsymCap.cs` | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `AsymShared.cs` | 160 | 82 | 37 | identical | identical | 75 | 37 |
-| LAW | `CapacityEstimator.cs` | 649 | 23 | identical | identical | 23 | identical | identical |
+| LAW | `CapacityEstimator.cs` | 751 | 23 | identical | identical | 23 | identical | identical |
 | LAW | `CoupledCap.cs` | identical | identical | identical | identical | identical | identical | identical |
-| LAW | `EstimatorJob.cs` | 10 | identical | identical | identical | identical | identical | identical |
-| LAW | `FcsController.cs` | 4355 | 2165 | 887 | 594 | 2610 | 2122 | 1039 |
+| LAW | `EstimatorJob.cs` | 12 | identical | identical | identical | identical | identical | identical |
+| LAW | `FcsController.cs` | 5167 | 2165 | 887 | 594 | 2610 | 2122 | 1039 |
 | LAW | `FcsMode.cs` | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `Lpf.cs` | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `Lpf3.cs` | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `ParallelFcs.cs` | 6 | 6 | 6 | 6 | 6 | 6 | 6 |
-| LAW | `RateTraj.cs` | 37 | identical | identical | identical | identical | identical | identical |
+| LAW | `RateTraj.cs` | 53 | identical | identical | identical | identical | identical | identical |
 | LAW | `Stovl.cs` | — | — | — | — | — | — | — |
 | MODEL | `AirfoilTable.cs` | 41 | identical | identical | identical | identical | identical | identical |
 | MODEL | `CantedTvc.cs` | — | — | — | — | — | — | — |
@@ -119,7 +119,7 @@ whose column is smallest for the files you care about.
 | MODEL | `HingeFlapEffector.cs` | identical | 388 | 34 | identical | identical | 41 | 72 |
 | MODEL | `IfritEffectors.cs` | — | identical | identical | 8 | 122 | identical | identical |
 | MODEL | `SlatEffector.cs` | — | — | — | — | — | — | — |
-| MODEL | `SurfaceEffector.cs` | 322 | 324 | 12 | 342 | 429 | 86 | 155 |
+| MODEL | `SurfaceEffector.cs` | 358 | 324 | 12 | 342 | 429 | 86 | 155 |
 | MODEL | `SurfaceKind.cs` | identical | identical | identical | identical | identical | identical | identical |
 | MODEL | `TvcEffector.cs` | 10 | 5 | 87 | 12 | 180 | 47 | identical |
 | MODEL | `TvcYawEffector.cs` | — | — | identical | 8 | 10 | 4 | identical |
@@ -156,7 +156,7 @@ whose column is smallest for the files you care about.
 | GLUE | `J20Bridge.cs` | — | — | — | — | — | — | — |
 | GLUE | `MpPolicy.cs` | 2 | identical | identical | identical | identical | identical | identical |
 | GLUE | `Names.cs` | — | — | — | — | — | — | — |
-| GLUE | `Plugin.cs` | 2501 | 1425 | 952 | 351 | 1594 | 1840 | 1065 |
+| GLUE | `Plugin.cs` | 2518 | 1425 | 952 | 351 | 1594 | 1840 | 1065 |
 | GLUE | `Registry.cs` | 208 | 78 | 135 | 82 | 318 | 76 | 272 |
 | GLUE | `StovlHooks.cs` | — | — | — | — | — | — | — |
 | GLUE | `StructureFix.cs` | — | — | — | — | — | — | — |

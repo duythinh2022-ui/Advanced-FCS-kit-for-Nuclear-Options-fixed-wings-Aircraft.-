@@ -13,9 +13,10 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
   shared files (`fcs.py check`). The tree scripts underneath still work and are described below.
 - Eight complete reference FCS plugins live in `reference/`, forked in this order (each from the one before; the Vortex and
   the J-20B were cloned from the Revoker):
-  - `F22E-FCS-5.1.1/Aryx_F22E_StrikeRaptor.FCS/`: modded F-22E, rudders, stabs, flaperons, slats, pitch-only TVC, engine class
-    `Turbofan`; the **two-zone coplanar-stab airframe** (`TwoZoneAirframe`, README §24.11; `false` = X2e, §8.15) and the
-    **horizon-objective allocator** (5.1.x); `studies/` (excluded from the build); `tools/battery/` (the 5.x batteries).
+  - `F22E-FCS-5.5.2/Aryx_F22E_StrikeRaptor.FCS/`: modded F-22E, rudders, stabs, flaperons, slats, pitch-only TVC, engine class
+    `Turbofan`; the **two-zone coplanar-stab airframe** (`TwoZoneAirframe`, README §24.11; `false` = X2e, §8.15), the
+    **horizon-objective allocator** (5.1.x), the **clean-pose allocator** (`AllocatorCleanPoses`, 5.4.0) and the **roll / yaw
+    pair-hold governor** with a demand-sized roll reserve (5.5.x); `studies/` (excluded from the build); `tools/battery/` (the 5.x batteries).
   - `Ifrit-FCS-1.8.3/Ifrit_KR67.FCS/`: stock KR-67, canted tails = pitch + yaw (no rudders), split decelerons, pitch + roll TVC,
     `Turbojet`; also a canard law for the Multirole MTD variant.
   - `Revoker-FCS-1.8.6/Revoker_FS12.FCS/`: stock FS-12, canards (classified `Stabilator`), one rudder, delta elevons (outer
@@ -40,7 +41,7 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
   airframe, threading, fuel, no-TVC jets), §19.8–19.14 up to kit 3.0 (native core, coupled asymmetric-load check, loaded
   reversals, flying backwards, ground brakes, Su-30 0.2.4–0.6.0), §19.15–19.22 up to kit 4.0 (shared asymmetric-load code,
   engine-out zero-thrust match and recovery thrust, the Vortex), §19.23 kit 4.1 (Vortex 0.5.11–0.6.2), §19.24 kit 5.0 (every jet
-  to 26 Nov, the J-20B, the split build). Read the relevant part before touching any of those.
+  to 26 Nov, the J-20B, the split build), §19.25 kit 5.1 (F-22E 5.1.1 → 5.5.2). Read the relevant part before touching any of those.
 - **The asymmetric-load system is meant to be one shared file** (`AsymShared.cs` + `AsymCap.cs` + `CoupledCap.cs`, README §2.19):
   the same text on every jet but the namespace line; per-jet behaviour only through `Plugin` settings. Check with
   `python fcs.py check`. **Kit 5.0 state (README F45):** `AsymCap.cs` and `CoupledCap.cs` are identical on all eight, but
@@ -59,7 +60,7 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
   (checked for every jet up to kit 4.1; kit 5.0 could not re-run it, README §17 — run `fcs.py build <jet> --unified --check
   <release DLL>` before relying on it). Keep it that way unless a change is intended.
 - `docs/MODULE_MAP.md` gives every file a layer: LAW, MODEL, AERO, SYSTEM, GLUE, EXTRA, and how far each jet moved from its
-  parent. `docs/CONFIG_REFERENCE.md` lists all 722 config keys with the eight jets' defaults. Regenerate both with
+  parent. `docs/CONFIG_REFERENCE.md` lists all 727 config keys with the eight jets' defaults. Regenerate both with
   `tools/gen_*.py` after changing sources.
 - README Part IV: §21 is a control theory primer (AoA, static margin, PID limits, velocity-vector roll, INDI, allocation,
   capture); §22 the workflow every change went through and the tools; §23 the caveats of porting by hand; §24 airframe aerodynamics recommendations (margin, surfaces,
@@ -109,8 +110,8 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
 11. **Versioning:** law change → minor bump; fix / telemetry / cleanup → patch bump. Update `FcsStandalonePlugin.Version`.
 12. **Never overstate verification.** Report "compiled", "bench-only" or "flown", with numbers. Bench numbers are relative.
     The bench approximates the game and may not be accurate; the kit 3.1 releases (12 Nov) were flown and passed in game by the
-    author; later releases (kit 4.0–5.0, 13–26 Nov) give their own flight status in their notes (F-22E 5.1.1 was flown on 26 Nov,
-    most others are bench-tested only), and where the bench and the game disagree, the game is the reference (README §17).
+    author; later releases (kit 4.0–5.1, 13–30 Nov) give their own flight status in their notes (F-22E 5.1.1 was flown on 26 Nov;
+    5.5.2 is bench- and log-replay-tested, not flown; most others are bench-tested only), and where the bench and the game disagree, the game is the reference (README §17).
 13. **Judge the response curve on every manoeuvre** (Tom, 6 Nov): instant response, smooth rate, no spike, hitch, sudden
     slow-down, chatter or hesitation. Run the curve-quality checks (F-22E `bench/an/curveq.py`, README §10.3) and look at the
     time histories, not only peaks.
@@ -264,6 +265,7 @@ through §4.4 as law changes.
 | F-22E airframe X2e | `BodyLift.Interp` / `Sched` / `BuildCharts`, `ForeLiftSchedule`, `AftLiftSchedule`, `StabilatorStallAoA`, `AirframeRevision` |
 | F-22E two-zone airframe (default) | `TwoZoneAirframe`, `TwoZoneStabStallAoA` / `TwoZoneStabCLScale`, `TwoZoneStabUpwash`, `StabOutFrac`, `TwoZoneLowAoAUnstable`, `TwoZoneLiftRefit`, `TwoZoneSlatAftGain`, `FinBlanking` / `FinBlankAoA0/1`, `Downwash.ApplyOut`, `AirfoilScaleForce`; slats `SlatAero`, `SlatForce`, `SlatEffector`, `SlatPhysics`; static check `bench cmsweep` |
 | F-22E allocator 5.x | `Allocator.HorizonPick`, `HorizonObjective`, `CrossesFold`, `PairAllocator` (off), the 2.42 two-horizon rule; native ABI 5101000 |
+| F-22E clean poses / governor 5.3–5.5 | `CleanAlloc` (`AllocatorCleanPoses`: `pitchFightSign` 0 = two-sided, `StabMoveCost` / `WingMoveCost`, `RetireParkSplit`), `RollGovTotalReserve` (estimator pitch probe), `GovDemand*` (demand-sized roll reserve, 5.5.1), `PairHold*` (roll / yaw pair hold, 5.5.0); telemetry `pairHoldR/Y`, `govCoup`, `govNoz`, `govSurf` |
 | J-20B bridge | `J20Bridge` (hinges of `Reasonix.J20.AeroControl`, pose written back in a postfix on the mod's step), `MassLayout004`, `WingVortex`; bench `J20Test`, `stubs/J20.cs` |
 | Vortex Family | `FamilyCompat`, `GeomGate` / `GeomGateData`, `FcsBuildInfo` (generated), `FcsVersion`, `build-family.sh`, `tools/gen_buildinfo.py` |
 | front door / kit tools | `fcs.py` (build, bench, fly, replay, suite, compare, summary, data, new, check, doctor), `tools/maint/import_release.py` |
