@@ -12,7 +12,7 @@ Line count of each file on each jet (— = the file does not exist on that jet).
 
 | Layer | File | F-22E | Ifrit | Revoker | Compass | Ternion | Su-30 | Vortex | J-20B | F-35C | Role |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| LAW | `Allocator.cs` | 2741 | 1536 | 1445 | 1445 | 1449 | 1446 | 1878 | 1445 | 3026 | Nonlinear control allocator: box-constrained Gauss-Newton over every effector's moment table; regularisation, pair costs, fight costs, reach pass + two-horizon pick, paired stab/TVC search, slip-frame weighting. |
+| LAW | `Allocator.cs` | 2741 | 1536 | 1445 | 1445 | 1449 | 1446 | 1878 | 1445 | 3028 | Nonlinear control allocator: box-constrained Gauss-Newton over every effector's moment table; regularisation, pair costs, fight costs, reach pass + two-horizon pick, paired stab/TVC search, slip-frame weighting. |
 | LAW | `AsymCap.cs` | 410 | 410 | 410 | 410 | 410 | 410 | 410 | 410 | 410 | Asymmetric-load AoA cap: remaps the stick onto a reduced AoA limit when stores/damage leave too little lateral authority. |
 | LAW | `AsymShared.cs` | 2487 | 2405 | 2369 | 2390 | 2390 | 2390 | 2390 | 2390 | 2514 | The asymmetric-load system shared by all seven jets since 17 Nov (FcsController is partial): sweep (AsymSweepPoint, coupled LP CplSolve, SwGather), cap (AsymStep, CplKnee, CplDemand, CapFilterStep), low-thrust authority cap, FuelTrimStep, DamageGateStep, AsymGate. Same text everywhere but the namespace (tools/asym_shared/checkshared.py); per-jet behaviour only through Plugin settings. |
 | LAW | `CapacityEstimator.cs` | 473 | 498 | 477 | 477 | 477 | 466 | 477 | 477 | 473 | Per-axis, per-side angular-acceleration capacity (measured + committed + allocator probe). The governor's only input about what the jet can still do. |
@@ -105,7 +105,7 @@ whose column is smallest for the files you care about.
 
 | Layer | File | F-22E→Ifrit | Ifrit→Revoker | Revoker→Compass | Compass→Ternion | Ternion→Su-30 | Revoker→Vortex | Revoker→J-20B | F-22E→F-35C |
 |---|---|---|---|---|---|---|---|---|---|
-| LAW | `Allocator.cs` | 1493 | 141 | 2 | 10 | 17 | 469 | identical | 309 |
+| LAW | `Allocator.cs` | 1493 | 141 | 2 | 10 | 17 | 469 | identical | 311 |
 | LAW | `AsymCap.cs` | identical | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `AsymShared.cs` | 160 | 82 | 37 | identical | identical | 75 | 37 | 31 |
 | LAW | `CapacityEstimator.cs` | 751 | 23 | identical | identical | 23 | identical | identical | identical |

@@ -242,9 +242,11 @@ namespace F35C_LightningII.FCS
 
 		public static int GridHorizonSamples = 4;
 
-		private float GridScore(Effector e, int i, float c, float p, Vector3 rest)
+		// 0.1.7: a table node (node >= 0) is scored with its own entry e.M[node], as the F-22E's scan and the native core do;
+		// e.MAt at a node's deflection can fall on the neighbouring segment at t ~ 1 and differ in the last bits (kit F48).
+		private float GridScore(Effector e, int i, float c, float p, Vector3 rest, int node = -1)
 		{
-			float jEnd = Cost(e.MAt(c) - rest) + Reg(e, c, p) + PairRegWith(i, c) + FightCostWith(i, c) + PitchFightCostWith(i, c);
+			float jEnd = Cost((node >= 0 ? e.M[node] : e.MAt(c)) - rest) + Reg(e, c, p) + PairRegWith(i, c) + FightCostWith(i, c) + PitchFightCostWith(i, c);
 			if (GridHorizonT <= 0f || e.rate <= 0f)
 			{
 				return jEnd;
@@ -1973,7 +1975,7 @@ namespace F35C_LightningII.FCS
 					float num33 = effector5.grid[num32];
 					if (!(num33 < effector5.lo - 0.0001f) && !(num33 > effector5.hi + 0.0001f))
 					{
-						float num34 = GridScore(effector5, num27, num33, p, vector4);
+						float num34 = GridScore(effector5, num27, num33, p, vector4, num32);
 						if (num34 < num29 - 1E-09f)
 						{
 							num29 = num34;
@@ -1986,8 +1988,8 @@ namespace F35C_LightningII.FCS
 				{
 					float c = effector5.grid[num31 - 1];
 					float c2 = effector5.grid[num31 + 1];
-					float num35 = GridScore(effector5, num27, c, p, vector4);
-					float num36 = GridScore(effector5, num27, c2, p, vector4);
+					float num35 = GridScore(effector5, num27, c, p, vector4, num31 - 1);
+					float num36 = GridScore(effector5, num27, c2, p, vector4, num31 + 1);
 					float num37 = num35 - 2f * num29 + num36;
 					if (num37 > 1E-12f)
 					{
