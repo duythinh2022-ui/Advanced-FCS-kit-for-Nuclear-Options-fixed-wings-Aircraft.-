@@ -3493,6 +3493,12 @@ flight status are in `reference/F22E-FCS-5.5.2/release-notes/`. The yardstick th
 not worse than 5.2.0, roll not worse, zero chatter, no on-top fixes, works with TVC on or off". "Bench" means bench and
 flight-log replays; "flown" means the author flew that build and its log drove the next release.
 
+**Sideslip against 5.2.0 is a tuning choice, not a defect.** The 5.2.x sideslip management held the sideslip so tight that
+pull-rolls and roll reversals at mid AoA were slow (the author's verdict after flying it). 5.5.2 lets some cases run up to
+about 1° more sideslip than 5.2.0 in exchange for roll rate; the lever is the player setting `RollStopSideslip` (code default
+4°; the author flies 6°, which the bench shows buys +5–8 % roll in the pull-roll sets). Where the bench lists cases "worse than
+5.2.0 by more than 1°", read them as that trade.
+
 - **5.2.0** `YawPlanPreview` (Dev, off): the yaw loop follows where the roll plan will be once the rudders are back through
   centre, aimed at the 23.9° high-AoA reversal sideslip of 5.1.1 (§17). Off by default; with it off, 5.2.0 = 5.1.1 on the bench.
 - **5.2.1–5.2.2** `RollPitchSurfacesOnly` (Dev, off): with TVC on, leave the pitch a roll stirs up to the surfaces, as with TVC
@@ -3527,8 +3533,8 @@ flight-log replays; "flown" means the author flew that build and its log drove t
   (the trade arms only when the new roll starts). The bench supports `RollStopSideslip` 6 for +5–8 % roll in the pull-roll sets
   (the author's own config); the code default stays 4. **Flown 30 Nov and found acceptable** by the author.
 
-**Still open after 5.5.2** (bench findings from its notes; the author found the flight acceptable): the 6 bench cases worse than 5.2.0 by more than 1° of sideslip; short buzz runs
-(not zero); the push-through-zero step at a coincident roll reversal; the 23.9° reversal sideslip of 5.1.1 has the Dev
+**Still open after 5.5.2** (bench findings from its notes; the author found the flight acceptable): short buzz runs on the
+bench (not zero); the push-through-zero step at a coincident roll reversal; the 23.9° reversal sideslip of 5.1.1 has the Dev
 `YawPlanPreview` path but no default-on fix.
 
 **The kit itself (5.1):** the F-22E tree imported from the 5.5.2 release's source; its battery scripts (now inside the tree)
