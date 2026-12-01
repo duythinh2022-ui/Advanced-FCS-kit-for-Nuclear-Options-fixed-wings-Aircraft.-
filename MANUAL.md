@@ -39,7 +39,7 @@ front-door command for all of it (`python fcs.py`), and this manual.
 > - Native core: one change (5.4.0, the two-sided pitch-fight term), no ABI change (still 5101000). The tree's new battery
 >   script `latwin.py` replays every lateral event in your logs per variant (the acceptance rule of §3 rule 29).
 >
-> Status: 5.5.2 is bench- and log-replay-tested, **not yet flown**; 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown by the author and
+> Status: 5.5.2 was **flown by the author and found acceptable** (30 Nov); 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown too, and
 > their logs drove the next release. All of it, release by release, is §19.25.
 >
 > **Kit 5.0 (27 Nov 2026)** brings every jet to its newest release, adds an eighth (the **J-20B Weilong**), builds every
@@ -2726,7 +2726,7 @@ same trees:
 | STOVL case (`fcs.py fly vortex hover`: conversion at 250 km/h, decelerate to a hover) | — | — | — | — | — | — | ✅ 252 → 6 km/h, height 300–347 m, check=2: 0 / 58,737 | — |
 | Cloned by `fcs.py new` → bench builds, and the clone flies the same case as its reference (identical CSV) | ✅ ³ | — | ✅ | — | — | — | ✅ STOVL case | — |
 | Shared files (`fcs.py check`) | `AsymCap.cs`, `CoupledCap.cs` identical on all eight; `AsymShared.cs` in five texts (F45) | | | | | | | |
-| **This release flown in game** (its own notes) | ❌ 5.5.2 bench and log replays only (built from the author's 5.5.1 flight; 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown) | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ not benched, not flown |
+| **This release flown in game** (its own notes) | ✅ 30 Nov, flown and found acceptable by the author (built from his 5.5.1 flight; 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown too) | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ not benched, not flown |
 | Kit 3.1 release of this jet flown and passed by the author (Tom, 12 Nov) | ✅ 4.3.0 | ✅ 1.3.0 | ✅ 1.4.1 | ✅ 0.5.0 | ✅ 0.4.0 | ✅ 0.6.0 | (not in kit 3.1) | (not in kit 3.1) |
 
 ¹ The game's `Managed` and `BepInEx/core` folders were not available to this build of the kit, so no plugin DLL was compiled
@@ -2750,7 +2750,7 @@ reach pass and stay 0 when the native core solves.
 `e20c7b99` (also the Vortex Family's `VortexFamily_FcsCore.dll`).
 
 What that means for you: the source here *is* the source of the eight releases. The kit 3.1 releases of the first six jets were
-flown and passed by the author; F-22E 5.1.1 has been flown, 5.5.2 is benched and replayed against the author's 5.5.1 flight,
+flown and passed by the author; F-22E 5.1.1 and 5.5.2 have been flown (5.5.2 found acceptable, 30 Nov),
 and the other releases since are compiled and benched (their
 `release-notes/` say so one by one). **The bench is an approximation and may not be accurate:** where a bench number and the
 game disagree, the game is the reference. The bench is good for direction and A-vs-B regressions, never for absolute numbers
@@ -3525,9 +3525,9 @@ flight-log replays; "flown" means the author flew that build and its log drove t
   now toward the smaller of the yaw term and the pull-roll trade rate, on √(far² + 2·a·d). Largest one-tick pitch-rate command
   step in the logged case 29.8 → 20 deg/s. Not fully fixed: a roll that reverses exactly at the zero crossing still steps
   (the trade arms only when the new roll starts). The bench supports `RollStopSideslip` 6 for +5–8 % roll in the pull-roll sets
-  (the author's own config); the code default stays 4. **Not flown** at the time of this kit.
+  (the author's own config); the code default stays 4. **Flown 30 Nov and found acceptable** by the author.
 
-**Still open after 5.5.2** (from its notes): the 6 bench cases worse than 5.2.0 by more than 1° of sideslip; short buzz runs
+**Still open after 5.5.2** (bench findings from its notes; the author found the flight acceptable): the 6 bench cases worse than 5.2.0 by more than 1° of sideslip; short buzz runs
 (not zero); the push-through-zero step at a coincident roll reversal; the 23.9° reversal sideslip of 5.1.1 has the Dev
 `YawPlanPreview` path but no default-on fix.
 
@@ -4035,7 +4035,7 @@ similar designs where the tail is not set low under the wing. It is what the F-2
 **Status, honestly.** The physics below was inferred from real-jet demo footage and research papers, then turned into a
 bench model. It does not reproduce the real aircraft's aerodynamics exactly: it is informed guesswork that aims at least to
 match how jets with this layout behave in general. The numbers in the model (zone share, upwash, stall point) were chosen to
-match that behaviour, not measured. F-22E 5.1.1 flies it and was flown on 26 Nov; 5.2–5.5.2 change only the laws and the allocator
+match that behaviour, not measured. F-22E 5.1.1 (flown 26 Nov) and 5.5.2 (flown 30 Nov) fly it; 5.2–5.5.2 change only the laws and the allocator
 (5.5.2's static sweep is byte-identical to 5.1.1's); the 4.8.x builds that shaped it were bench-tested, and their notes say which were flown.
 
 #### What a coplanar tail does differently

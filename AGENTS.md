@@ -111,7 +111,7 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
 12. **Never overstate verification.** Report "compiled", "bench-only" or "flown", with numbers. Bench numbers are relative.
     The bench approximates the game and may not be accurate; the kit 3.1 releases (12 Nov) were flown and passed in game by the
     author; later releases (kit 4.0–5.1, 13–30 Nov) give their own flight status in their notes (F-22E 5.1.1 was flown on 26 Nov;
-    5.5.2 is bench- and log-replay-tested, not flown; most others are bench-tested only), and where the bench and the game disagree, the game is the reference (README §17).
+    5.5.2 was flown on 30 Nov and found acceptable; most others are bench-tested only), and where the bench and the game disagree, the game is the reference (README §17).
 13. **Judge the response curve on every manoeuvre** (Tom, 6 Nov): instant response, smooth rate, no spike, hitch, sudden
     slow-down, chatter or hesitation. Run the curve-quality checks (F-22E `bench/an/curveq.py`, README §10.3) and look at the
     time histories, not only peaks.
