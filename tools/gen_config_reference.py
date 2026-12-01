@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate docs/CONFIG_REFERENCE.md: every BepInEx config key of the eight reference FCS plugins, side by side.
+"""Generate docs/CONFIG_REFERENCE.md: every BepInEx config key of the nine reference FCS plugins, side by side.
 
 usage: python3 tools/gen_config_reference.py [kit_root]
 
@@ -24,7 +24,8 @@ JETS = [("F-22E", _tree("F22E") + "/Aryx_F22E_StrikeRaptor.FCS/Plugin.cs"),
         ("Ternion", _tree("Ternion") + "/Ternion_FS3.FCS/Plugin.cs"),
         ("Su-30", _tree("Su30") + "/Su30_VXN.FCS/Plugin.cs"),
         ("Vortex", _tree("Vortex") + "/Vortex_FS20.FCS/Plugin.cs"),
-        ("J-20B", _tree("J20B") + "/J20B_Weilong.FCS/Plugin.cs")]
+        ("J-20B", _tree("J20B") + "/J20B_Weilong.FCS/Plugin.cs"),
+        ("F-35C", _tree("F35C") + "/F35C_LightningII.FCS/Plugin.cs")]
 
 
 def split_args(s, i):
@@ -118,7 +119,8 @@ def main():
             L.append(f"| `{k[1]}` | {d['file'].replace('cfg', 'player')} | " + " | ".join(vals) + f" | {desc} |")
         L.append("")
     n = len(order)
-    L.insert(4, f"{n} keys in {len(secs)} sections across the eight jets.\n")
+    L.insert(4, f"{n} keys in {len(secs)} sections across the {['zero','one','two','three','four','five','six','seven','eight','nine','ten'][len(JETS)]} jets. F-35C: the values shown are its code defaults; on first start "
+             "its embedded defaults table (`f35c_bench.cfg`, `F35CDefaults.cs`) lays the benched values over them.\n")
     out = os.path.join(ROOT, "docs", "CONFIG_REFERENCE.md")
     open(out, "w").write("\n".join(L))
     print(f"wrote {out}: {n} keys, {len(secs)} sections")

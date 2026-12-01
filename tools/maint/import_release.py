@@ -3,7 +3,7 @@
 
     python3 tools/maint/import_release.py <Source zip or unpacked folder> <jet> <version> [--extra-tools DIR]
 
-    <jet>  one of: F22E Ifrit Revoker Compass Ternion Su30 Vortex J20B (the kit's folder prefix)
+    <jet>  one of: F22E Ifrit Revoker Compass Ternion Su30 Vortex J20B F35C (the kit's folder prefix)
 
 What it does, in the same way every kit edition since 3.1 was normalised:
   1. finds the tree root inside the zip (the folder holding build.sh / bench.sh);
@@ -32,6 +32,7 @@ OWNERS = {
     "Ternion": ("FS-3 Ternion", "a Blueprinter design by another author", "`ternion_airframe.json`, `../data/ternion_damage.json`"),
     "Su30":    ("Su-30VXN Gandiva", "a third-party mod (kyleisred)", "`su30_airframe.json` and damage files"),
     "Vortex":  ("FS-20 Vortex", "the game", "`vortex_airframe.json`, `vortex_systems.json`, the borrowed Revoker files"),
+    "F35C":    ("F-35C Lightning II", "a third-party mod (the F-35C Lightning II mod, `F35C_LightningII.dll`)", "`f35c_airframe.json` in `../data/`, made by `tools/airframe/gen35.py` from the F-22E bench airframe and the mod's own model (`F35C.Runtime.F35C.airframe.gz` inside the mod DLL)"),
     "J20B":    ("J-20B Weilong", "a third-party mod (Reasonix)", "`j20_airframe.json` here, made by `j20_extract.py` from the mod's bundle (any other airframe file stops the run: the FCS waits for the mod's surface system)"),
 }
 

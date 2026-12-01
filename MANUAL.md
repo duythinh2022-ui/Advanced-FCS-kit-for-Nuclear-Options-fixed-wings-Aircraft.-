@@ -2,14 +2,14 @@
 
 **A measured-state fly-by-wire for Nuclear Option aircraft, packaged so you can put it on your own.**
 
-This folder holds the complete flight control system (FCS) behind eight Nuclear Option mods: the source of all eight plugins,
+This folder holds the complete flight control system (FCS) behind nine Nuclear Option mods: the source of all nine plugins,
 the offline 6-DOF **bench** each one is tested on (a bench is a desktop flight simulator that runs the real FCS code against a
 model of the aircraft, so a change can be tested without the game), a tool that clones any of them onto a new aircraft, one
 front-door command for all of it (`python fcs.py`), and this manual.
 
 | Reference jet | FCS version | What the aircraft is |
 |---|---|---|
-| **F-22E Strike Raptor** (Aryx's mod) | 5.5.2 | twin canted fins + rudders, all-moving stabs, flaperons, slats, **pitch-only TVC**; since 4.8.11 the **two-zone coplanar-stab airframe** (§24.11), since 5.1.0 the horizon-objective allocator, since 5.4.0 the **clean-pose allocator**, since 5.5.0 the **roll / yaw pair-hold governor** |
+| **F-22E Strike Raptor** (Aryx's mod) | 5.6.0 | twin canted fins + rudders, all-moving stabs, flaperons, slats, **pitch-only TVC**; since 4.8.11 the **two-zone coplanar-stab airframe** (§24.11), since 5.1.0 the horizon-objective allocator, since 5.4.0 the **clean-pose allocator**, since 5.5.0 the **roll / yaw pair-hold governor** |
 | **KR-67 Ifrit** (stock) | 1.8.3 | canted all-moving tails that are also the **yaw axis** (no rudders), split decelerons, **pitch + roll TVC**; also flies the Multirole MTD canard variant |
 | **FS-12 Revoker** (stock) | 1.8.6 | **canards**, single fin, delta elevons, **pitch + yaw TVC**; poses the EF-2000 Typhoon mod's panels |
 | **T/A-30 Compass** (stock trainer) | 0.7.3 | conventional tail slabs, wing-root strakes, ailerons + flaps, **no TVC**, fixed-nozzle twin |
@@ -17,12 +17,26 @@ front-door command for all of it (`python fcs.py`), and this manual.
 | **Su-30VXN Gandiva** (kyleisred's Blueprinter mod) | 0.7.3 | canards + stabs + rudders, flaperons, **canted single-axis nozzles** (each nozzle one axis, 32° outboard) |
 | **FS-20 Vortex** (stock) | 0.8.3 | delta with two elevon pairs, twin rudders, pitch nozzle; **STOVL**: lift fan, roll posts, three-bearing swivel nozzle (F-35B-style laws); the same source builds the **Vortex Family** FCS |
 | **J-20B Weilong** (Reasonix's mod) | 0.2.9 | canards + all-moving fins, flaperons; flies **through the mod's own surface system** (`Reasonix.J20.AeroControl`) |
+| **F-35C Lightning II** (the `F35C_LightningII` mod) | 0.1.6 | the F-22E's laws and its aero model scaled onto a **no-TVC** jet: all-moving coplanar stabs, two flaperon pairs, twin rudders, differential slats; benched defaults embedded in the plugin |
 
-> **Status in one line:** the source here is exactly the eight releases' source. All eight benches build and compile their
-> native core; seven fly (the J-20B bench has no airframe), with 0 differences between the native core and its C# twin. The
+> **Status in one line:** the source here is exactly the nine releases' source. All nine benches build and compile their
+> native core; eight fly (the J-20B bench has no airframe), with 0 differences between the native core and its C# twin on
+> seven of them; the F-35C's C# allocator has drifted from its core in the last bits (F48). The
 > bench is an approximation of the game and may not match it exactly. The kit 3.1 releases (12 Nov) were **flown and passed
 > by the author**; each newer release's own notes say whether it was flown. Details in [§17](#17-verification-status).
 
+> **Kit 5.2 (1 Dec 2026)** brings the F-22E to **5.6.0** and adds a ninth jet, the **F-35C Lightning II** FCS **0.1.6**.
+> - **F-35C:** the F-22E 5.5.2 laws and allocator on the newer F-35C Lightning II mod, which has no thrust vectoring. The
+>   Raptor's aerodynamic model is scaled onto the mod's parts (`tools/airframe/gen35.py`, `F35CAirframeData.cs`); the
+>   benched settings ship inside the plugin as a defaults table (`f35c_bench.cfg`). Its own additions: a predicting pair hold
+>   (`PairHoldPredict`), a whole-stab 15° stall on the two-zone stabs, continuous surface refinement (`CoordNewton` 2), one
+>   AoA limit pair (55 / −50), and the cockpit fuel page showing the fuel balancing. Bench only; no 0.1.6 flight yet.
+> - **F-22E 5.6.0:** the F-35C 0.1.5 chatter fixes ported and re-tuned: the rate plans land on a straight line near their
+>   target (`PlanLandK`), and moving a surface costs the allocator 10× more; about 30 % less surface chatter on the bench.
+>   With Stability Assist off, a post-stall pitch couple (`PostStallPitchCouple`, from 67.5°) removes the wall near 70–75°
+>   AoA. Up to 67.5° the airframe is 5.5.2's. Bench only, not flown.
+> - New open finding F48 (the F-35C's C# grid scan vs its native core). Everything is in §19.26.
+>
 > **Kit 5.1 (30 Nov 2026)** brings the F-22E from 5.1.1 to **5.5.2**. The other seven jets are unchanged (each is still its
 > newest release). What the F-22E gained, in short:
 > - **Clean-pose allocator** (5.4.0, `AllocatorCleanPoses`, on): the allocator always sees every surface's true pitch curve and
@@ -95,7 +109,7 @@ front-door command for all of it (`python fcs.py`), and this manual.
 > the way they point ([§8.24](#824-flying-backwards-the-mirrored-nose-axis)); the main brakes help steer on the ground
 > ([§8.26](#826-ground-steering-with-the-main-brakes)). New bench sets and game-runtime checks are in
 > [§10.8](#108-added-since-kit-20-1012-nov-all-six-benches), building the core in [§15.3](#153-build-the-native-core), and
-> eleven new failure modes in [§13](#13-failure-modes-we-have-hit) (F29–F39; kit 4.0 adds F40–F43, kit 4.1 F44, kit 5.0 F45–F47; kit 5.1 adds none). Kit 2.0 (10 Nov) added the Compass, Ternion and Su-30, multi-core
+> eleven new failure modes in [§13](#13-failure-modes-we-have-hit) (F29–F39; kit 4.0 adds F40–F43, kit 4.1 F44, kit 5.0 F45–F47; kit 5.1 adds none; kit 5.2 F48). Kit 2.0 (10 Nov) added the Compass, Ternion and Su-30, multi-core
 > ticks, the F-22E's relaxed-to-neutral airframe and the push-over work. **Every problem and solution since the first kit
 > (5 Nov) is in [§19](#19-problem-and-solution-log)**.
 
@@ -112,8 +126,8 @@ port, credit the original author.
 | know how the work was done, with which tools, and what to expect doing it by hand | [§22 Workflow and tools](#22-workflow-and-tools), [§23 Doing it by hand](#23-doing-it-by-hand-caveats) |
 | shape your airframe so the FCS can fly it well (CG, margin, surfaces, strakes, thrust line) | [§24 Airframe aerodynamics](#24-airframe-aerodynamics-recommendations-for-modders) |
 | know why a replacement FCS is needed at all | [§1 Why an FCS mod](#1-why-an-fcs-mod-the-vanilla-flight-control-and-its-limits) |
-| understand how this one works | [§2 How it works](#2-how-it-works), then [§3 the eight jets](#3-the-eight-reference-jets-side-by-side) |
-| fly one of the eight jets | [§6 Using it in game](#6-using-it-in-game) |
+| understand how this one works | [§2 How it works](#2-how-it-works), then [§3 the nine jets](#3-the-nine-reference-jets-side-by-side) |
+| fly one of the nine jets | [§6 Using it in game](#6-using-it-in-game) |
 | put it on your own aircraft | [§4 Quick start](#4-quick-start) → [§7 Porting](#7-porting-it-to-your-aircraft) → [§8 Solution library](#8-solution-library-aircraft-configurations-we-have-solved) → [§9 Models](#9-adding-the-models) → [§10 Bench](#10-the-bench) → [§11 Tuning](#11-tuning) |
 | fix something that flies wrong | [§12 Troubleshooting](#12-troubleshooting), [§13 Failure modes](#13-failure-modes-we-have-hit), [§19 Problem and solution log](#19-problem-and-solution-log) |
 | see what changed since the first kit | [§19 Problem and solution log](#19-problem-and-solution-log) |
@@ -131,7 +145,7 @@ also in this folder as a formatted PDF, **`NO-FCS-Kit-Manual.pdf`**, which is ea
 
 1. [Why an FCS mod: the vanilla flight control and its limits](#1-why-an-fcs-mod-the-vanilla-flight-control-and-its-limits)
 2. [How it works](#2-how-it-works)
-3. [The eight reference jets side by side](#3-the-eight-reference-jets-side-by-side)
+3. [The nine reference jets side by side](#3-the-nine-reference-jets-side-by-side)
 
 **Part II · Use it and build with it**
 
@@ -786,7 +800,7 @@ the Vortex's as `VortexFamily_FcsCore`).
 - **Two files by default (kit 5.0).** The plugin DLL is plain C#; the core ships beside it as `<Lib>.dll` in the same plugin
   folder, and the plugin loads it by full path (Windows looks for a `DllImport`'s library beside the game's exe, not the
   plugin). This is the layout NOMM lists (§15.1). **Unified, optional:** built with `UNIFIED=1`, the core is a resource
-  inside the plugin DLL (what every release up to F-22E 5.5.2 / Vortex 0.8.3 shipped); on first load it is written to
+  inside the plugin DLL (what every release up to F-22E 5.6.0 / F-35C 0.1.6 / Vortex 0.8.3 shipped); on first load it is written to
   `BepInEx/cache/<Lib>/<first 16 hex of its SHA-256>/<Lib>.dll` and loaded from there. The same plugin source does both: it
   tries the embedded copy first and falls back to the loose file, so nothing in the code changes between the two layouts.
   Windows binds a `DllImport` by module name, which is why every jet's core has its own name.
@@ -841,10 +855,10 @@ it stays a per-jet setting.**
 
 [↑ Contents](#contents)
 
-## 3. The eight reference jets side by side
+## 3. The nine reference jets side by side
 
 The jets were built one after another, each forked from the one before it: **F-22E → Ifrit → Revoker → Compass → Ternion →
-Su-30**; the **Vortex** was cloned from the Revoker (16 Nov), and the **J-20B** from Revoker 1.6.0 (23 Nov). Each fork kept the
+Su-30**; the **Vortex** was cloned from the Revoker (16 Nov), and the **J-20B** from Revoker 1.6.0 (23 Nov); the **F-35C** from F-22E 5.5.2 (30 Nov). Each fork kept the
 laws and changed the effector set, the airframe changes and the tuning. So the newer jets carry everything the older ones
 learned, plus their own pieces. Since 17 Nov the asymmetric-load system is one shared file on all of them (§2.19).
 
@@ -856,7 +870,7 @@ law changes are in §19.24 and each tree's `release-notes/`.
 
 **The three fighters with TVC from the first kit:**
 
-| | F-22E Strike Raptor (5.5.2) | KR-67 Ifrit (1.8.3) | FS-12 Revoker (1.8.6) |
+| | F-22E Strike Raptor (5.6.0) | KR-67 Ifrit (1.8.3) | FS-12 Revoker (1.8.6) |
 |---|---|---|---|
 | Aircraft match (`Registry.IsF22`) | prefab `Aryx_KingRaptor*` or name contains "Strike Raptor" | prefab `Multirole1*` or "KR-67"/"Ifrit" | prefab `Fighter1*` or "FS-12"/"Revoker" |
 | Pitch effectors | 2 all-moving stabilators (`Stabilator`), pitch TVC | 2 canted all-moving tails (`Stabilator`, `elevator_L/R`), pitch TVC | 2 canards (`Stabilator`), outer elevons (`Aileron`, `ElevonPitch`), inner hinged elevons, pitch TVC |
@@ -930,10 +944,30 @@ law changes are in §19.24 and each tree's `release-notes/`.
 | Bench | needs `j20_airframe.json` extracted from the mod (`bench/extract/j20_extract.py`); its `"j20"` block stands in for the mod's surface system. Not in the kit (Reasonix's data) |
 | Releases | the J-20B shipped three zips from the start: the single-file DLL, a C#-only DLL and an optional `J20B_FcsCore.dll`, the pattern kit 5.0 makes the default (§15.1) |
 
+**Added in kit 5.2: the F-22E's laws on a jet without thrust vectoring:**
+
+| | F-35C Lightning II (0.1.6) |
+|---|---|
+| What it is | the newer F-35C Lightning II mod (`F35C_LightningII.dll`, not the US Jets Pack F-35); forked from F-22E 5.5.2 on 30 Nov |
+| Aircraft match | the mod's F-35C (`F35C_LightningII.FCS`); AI jets keep the mod's airframe and stock fly-by-wire unless `AIFlightControl` is on |
+| Airframe | the Raptor's 37 aerodynamic elements on the F-35C's 34 parts, positions scaled (span ×0.8), areas ×0.857 (mass ratio); the mod's own mass, CG, inertia, engine, gear and model. Generated by `tools/airframe/gen35.py` into `F35CAirframeData.cs`; part names mapped onto the Raptor's (`Names.Canon`), so stall stagger, body lift, the two-zone stabs, camber, downwash, slats and drag relief run as on the Raptor |
+| Pitch effectors | all-moving coplanar stabs +35 / −30, two-zone (outboard zone on its own curve, whole-stab stall 15°, 0.1.3) |
+| Roll effectors | two flaperon pairs ±30 (0.1.1; full travel as the ground speed brake), stab differential |
+| Yaw effectors | twin rudders ±35 |
+| Slats | three aerodynamic stations a side, each its own effector, left and right independent |
+| Engines | 1, **no TVC** (`DisableTVC` fixed on: the no-nozzle law always runs) |
+| AoA limits +/− | one pair, `AoALimitPositive` / `AoALimitNegative`, 55 / 50 (0.1.6); the airframe adds a restoring couple at both limits |
+| Laws beyond the F-22E 5.5.2 | `PairHoldPredict` (the leading axis waits for where the other will be, 0.1.3), `CoordNewton` mode 2 (every surface refined continuously, 0.1.4), plan landing and 30× move costs (0.1.5; the F-22E took 10× in 5.6.0). Off by default: `StallCommitK`, `FoldSplitK`, `GridHorizonT`, `SmoothTables` (0.1.4 experiments) |
+| Buffed profile | thrust ×1.30 with the Raptor's altitude lapse, empty weight −907 kg (2,000 lb), extra drag relief 30→45° AoA up to 10 % applied as one force along the flight path (no moment), fuel kept on the CG |
+| Settings | `f35c_bench.cfg` (the benched values) is embedded as `F35C_Defaults.cfg` and laid over the code defaults once per defaults revision (`F35CDefaults.cs`); the F-22E-only keys are removed from both files |
+| Native core | `F35C_FcsCore` = the F-22E 5.5.2 core byte for byte under its own name (`f22e_fcs_*` exports). Its C# grid scan has drifted (F48) |
+| Bench | flies `f35c_airframe.json`, made by `gen35.py` from the F-22E bench airframe and the mod's own model (`F35C.Runtime.F35C.airframe.gz` inside the mod DLL). Not in the kit (Aryx's and the F-35C mod's data); `python fcs.py data f35c` says how |
+| Unique extras | the cockpit fuel page shows the real tanks and the fuel balancing (`F35CMfdBridge`); the model shows the FCS's surface positions (`F35CVisualBridge`) |
+
 Performance profile (Buffed): thrust ×1.08 (Su-30 ×1.10 since 0.6.2, Vortex ×1.12), fuel burn ×0.75 (Ifrit / Revoker / Su-30 ×0.65), parasitic drag
 ×0.885–0.90, flares ×10, gun ×2, EW ×1.5 / ×1.2. Stock = the original aircraft's numbers.
 
-`docs/CONFIG_REFERENCE.md` has every key (722 of them) with all eight defaults; `docs/MODULE_MAP.md` lists every file with its
+`docs/CONFIG_REFERENCE.md` has every key (737 of them) with all nine jets' defaults; `docs/MODULE_MAP.md` lists every file with its
 size on each jet and how far each jet has moved from the one it was forked from.
 
 **Which reference to start from:**
@@ -966,7 +1000,7 @@ Windows without bash for building DLLs, flying the bench and reading results. Ru
 
 ```text
 python fcs.py doctor                      what is installed and what is missing, with the fix for each line
-python fcs.py list                        the eight jets, and which one to start a port from
+python fcs.py list                        the nine jets, and which one to start a port from
 python fcs.py setup --game "<your Nuclear Option folder>"     once: where the game's DLLs are (needed to build plugins)
 
 python fcs.py build revoker               plugin DLL + native core DLL + Dev DLL + the release zips, in out/Revoker-1.8.6/
@@ -1004,7 +1038,7 @@ where your airframe files are) go to `fcs.local.json`, which stays out of git.
 The tree scripts underneath (`build.sh`, `bench.sh`, `tools/new_airframe.py`) still work as before, and §7, §10 and §15 describe
 them. `fcs.py` calls them, or does the same steps in Python.
 
-### 4.1 I just want to fly one of the eight jets
+### 4.1 I just want to fly one of the nine jets
 
 Install the release from the author's GitHub or from NOMM (the Nuclear Option Mod Manager). Everything in §6 applies. Put the
 plugin DLL and, for the fast path, its native core DLL (`<Lib>.dll`) in the same `BepInEx/plugins/<folder>/` (§15.1). The
@@ -1052,15 +1086,16 @@ NO-FCS-Kit/
 ├── NO-FCS-Kit-Manual.pdf         this manual as a formatted PDF
 ├── AGENTS.md                     rules + procedures for AI models
 ├── docs/
-│   ├── CONFIG_REFERENCE.md       every config key, eight jets side by side (generated)
+│   ├── CONFIG_REFERENCE.md       every config key, nine jets side by side (generated)
 │   ├── MODULE_MAP.md             every source file: layer, role, size, divergence (generated)
 │   ├── papers/                   Tom's write-ups (Sept / Oct 2026)
 │   └── design-history/           the newest design hand-offs
 ├── fcs.py                        the front door: build, bench, fly, replay, suites, clone, doctor (§4.0)
 ├── QUICKSTART.md                 the ten commands to start with
 ├── reference/
-│   ├── F22E-FCS-5.5.2/           plugin folder Aryx_F22E_StrikeRaptor.FCS/; studies/ (airframe study kit, push scoring,
-│   │                             rate saturation, the loaded-reversal port hand-off, an_5x/ the 5.2–5.5 analysis scripts);
+│   ├── F22E-FCS-5.6.0/           plugin folder Aryx_F22E_StrikeRaptor.FCS/; studies/ (airframe study kit, push scoring,
+│   │                             rate saturation, the loaded-reversal port hand-off, an_5x/ the 5.2–5.5 analysis scripts,
+│   │                             chatter-5.6.0/);
 │   │                             tools/battery/ (the 5.x batteries, latwin.py)
 │   ├── Ifrit-FCS-1.8.3/          plugin folder Ifrit_KR67.FCS/
 │   ├── Revoker-FCS-1.8.6/        plugin folder Revoker_FS12.FCS/
@@ -1069,7 +1104,9 @@ NO-FCS-Kit/
 │   ├── Su30-FCS-0.7.3/           plugin folder Su30_VXN.FCS/
 │   ├── Vortex-FCS-0.8.3/         plugin folder Vortex_FS20.FCS/; build-family.sh (the Vortex Family FCS from the same
 │   │                             source); tools/vanebox/, tools/smoke/, tools/gen_buildinfo.py (family fingerprint)
-│   └── J20B-FCS-0.2.9/           plugin folder J20B_Weilong.FCS/; bench/extract/j20_extract.py (airframe from the mod)
+│   ├── J20B-FCS-0.2.9/           plugin folder J20B_Weilong.FCS/; bench/extract/j20_extract.py (airframe from the mod)
+│   └── F35C-FCS-0.1.6/           plugin folder F35C_LightningII.FCS/; f35c_bench.cfg (the embedded defaults table);
+│                                 tools/airframe/ (gen35.py: the scaled airframe), tools/bench-tests/, tools/log-tools/
 │       (every tree)              tools/asym_shared/ (checkshared.py: the shared asymmetric-load files, §2.19)
 │       ├── <Namespace>.FCS/      the plugin: laws, models, glue (one DLL)
 │       ├── native/               the Rust core: fcs_core/ (source), prebuilt/<Lib>.dll (the core the release ships, beside
@@ -1107,7 +1144,7 @@ compare against the Compass and Revoker files.
 
 **Not included either:** the F-22E's suite outputs of single runs, each bench's `bin/`, `obj/`, `out/` and synced `fcs/` copy
 (rebuilt by `bench.sh build`), and the Rust build folders (`native/fcs_core/target/`). The F-22E's 9 Nov airframe study kit
-*is* included, as `reference/F22E-FCS-5.5.2/studies/` (§8.15). The prebuilt cores in `native/prebuilt/` are included: they are
+*is* included, as `reference/F22E-FCS-5.6.0/studies/` (§8.15). The prebuilt cores in `native/prebuilt/` are included: they are
 the exact libraries the releases carry, so `UNIFIED=1 bash build.sh` reproduces a release DLL byte for byte without a Rust
 toolchain, and the split build ships them as they are.
 
@@ -2488,7 +2525,7 @@ plant. Each was found in flight telemetry, reproduced on the bench and fixed at 
   - They are cached and run once per session, so there is no frame cost. But each miss still costs one full type scan plus a
     warning line.
   - If the type initialiser runs before Aryx's mod has loaded, the miss is permanent.
-  - Changing this would change released DLLs, so it is left for each jet's next release. *Kit 5.0:* still open on all eight.
+  - Changing this would change released DLLs, so it is left for each jet's next release. *Kit 5.0:* still open on all eight. *Kit 5.2:* the F-35C inherits it from the F-22E.
 
 **F45. A shared file that stopped being shared** (found assembling kit 5.0)
 - *Symptom:* `python fcs.py check` reports `AsymShared.cs` with five different texts: one on the Compass, Ternion, Su-30 and
@@ -2499,7 +2536,8 @@ plant. Each was found in flight telemetry, reproduced on the bench and fixed at 
   rule that shared logic stays the same on every jet (§2.19, design rule 22).
 - *Status:* recorded, not changed: merging the texts changes every jet's released DLL and needs each jet benched. Per-jet
   behaviour belongs in per-jet settings (`Plugin` / the per-jet members `checkshared.py` lists), so the merge is to move each
-  jet's difference behind a setting with today's value as its default.
+  jet's difference behind a setting with today's value as its default. *Kit 5.2:* the F-35C adds a sixth text (`ad10c3e3`);
+  `AsymCap.cs` and `CoupledCap.cs` are identical on all nine.
 
 **F46. A clone whose bench did not compile** (`tools/new_airframe.py`, kit 4.1 → 5.0)
 - *Symptom:* a clone of the F-22E 5.1.1 tree built its game DLL, but its bench failed with `'FcsController.asymSweepIas' is
@@ -2515,6 +2553,21 @@ plant. Each was found in flight telemetry, reproduced on the bench and fixed at 
   import did not find a library of that name.
 - *Fix (kit 5.0):* the J-20B's `bench.sh build` also copies it as `libJ20B_FcsCore.so`. Use `FCS_NATIVE_STATS` (or `fcs.py fly`,
   which prints it) to see which path a run took.
+
+**F48. A C# twin that drifted from its native core** (F-35C 0.1.6 tree, found assembling kit 5.2)
+- *Symptom:* `fcs.py fly f35c <preset> NativeAllocatorCheck=2` reports a mismatch on the 7th solve, and the core switches itself
+  off for the run. A native run and a C# run (`NativeAllocator=0`) of the same case differ from the trim phase on: at most
+  0.002° of AoA and 0.005 °/s of roll rate on `pull-roll`. The table kernels, the sweep and the coupled LP are bit-identical.
+- *Cause:* the F-35C 0.1.4 `GridScore` (the per-surface grid scan) scores a table node through `e.MAt(c)`, the interpolated
+  table. The F-22E's C# and the Rust core use the node's own entry `e.M[i]`. Both are the same number in exact arithmetic; in
+  floats the interpolation can land on the neighbouring segment at t ≈ 1 and differ in the last bits.
+- *Checked:* putting the node entries back in the three node scores (`num34`, `num35`, `num36`, as in F-22E 5.6.0's
+  `Allocator.cs`) on a scratch copy gives 3,773 / 3,773 identical checked solves and a native CSV identical to the C# one
+  except the two C#-only tallies (`aReachKick`, `aReachUsed`).
+- *Status:* recorded, not changed: the kit's tree is the release's source. In the game the F-35C runs the native core by default
+  (`NativeAllocator 2`), so what is flown is the core's (node-entry) scan; the C# path is what runs if the core is off or
+  falls back. Fix at the F-35C's next release: `GridScore` takes the node's moment when it scores a node (or when
+  `GridHorizonT` is 0), then the identity suites of rule 19.
 
 **Lesson** (from the paper): every cost term in a nonlinear allocator needs consistent units with the error term, an explicit
 statement of which state it must not act in, and a test with a deliberately wrong model. Several failures were **bistable**: a
@@ -2593,7 +2646,7 @@ folder, and runs the C# twin when neither is there (§2.18).
 The easy way, on any OS:
 ```bash
 python fcs.py setup --game "<Nuclear Option folder>"     # once
-python fcs.py build f22e                                 # -> out/F22E-5.5.2/: DLLs, sha256s and the zips, named to sort the player zip first
+python fcs.py build f22e                                 # -> out/F22E-5.6.0/: DLLs, sha256s and the zips, named to sort the player zip first
 python fcs.py build f22e --unified --check <a release DLL>   # also the single file, and a byte-for-byte check against a release
 ```
 
@@ -2601,7 +2654,7 @@ By hand, in a tree (bash: Linux, macOS, Git Bash or WSL):
 ```bash
 export NO_GAME="<Nuclear Option folder>"       # or NO_MANAGED=<...>/NuclearOption_Data/Managed and NO_BEPINEX_CORE=<...>/BepInEx/core
 cd reference
-(cd F22E-FCS-5.5.2    && bash build.sh Aryx_F22E_StrikeRaptor.FCS out/Aryx_F22E_StrikeRaptor_FCS.dll)   # split: also writes out/F22E_FcsCore.dll
+(cd F22E-FCS-5.6.0    && bash build.sh Aryx_F22E_StrikeRaptor.FCS out/Aryx_F22E_StrikeRaptor_FCS.dll)   # split: also writes out/F22E_FcsCore.dll
 (cd Ifrit-FCS-1.8.3   && bash build.sh Ifrit_KR67.FCS out/Ifrit_KR67_FCS.dll)
 (cd Revoker-FCS-1.8.6 && bash build.sh Revoker_FS12.FCS out/Revoker_FS12_FCS.dll)
 (cd Compass-FCS-0.7.3 && bash build.sh Compass_TA30.FCS out/Compass_TA30_FCS.dll)
@@ -2612,7 +2665,7 @@ cd reference
 (cd J20B-FCS-0.2.9    && bash build.sh J20B_Weilong.FCS out/J20B_Weilong_FCS.dll)
 # the single-file layout: put UNIFIED=1 in front, e.g.  UNIFIED=1 bash build.sh Revoker_FS12.FCS out/Revoker_FS12_FCS.dll
 ```
-All eight are built from **the plugin folder**. `build.sh` calls the .NET SDK's Roslyn `csc` directly (C# 9, deterministic,
+All nine are built from **the plugin folder**. `build.sh` calls the .NET SDK's Roslyn `csc` directly (C# 9, deterministic,
 against the game's Mono assemblies); it says plainly when it cannot find the game's DLLs, BepInEx or the compiler. With the
 same inputs, `UNIFIED=1` reproduces the release DLLs byte for byte (§17); the split DLL differs from it only by the missing
 resource. The Dev DLL is compiled from `DevUnlock/FcsDevPlugin.cs` directly (`fcs.py build` does it; `build.sh` excludes
@@ -2711,22 +2764,22 @@ roll unmade (look for a cost holding a trim).
 
 ## 17. Verification status
 
-Checked when kit 5.0 was assembled (27 Nov 2026), on the bench's .NET 8 with each tree's Linux native core. Kit 5.1 (30 Nov)
-changed only the F-22E tree; its column was checked again on 5.5.2 (marked ⁵), the other seven are kit 5.0's results on the
-same trees:
+Checked when kit 5.0 was assembled (27 Nov 2026), on the bench's .NET 8 with each tree's Linux native core. Kits 5.1 (30 Nov)
+and 5.2 (1 Dec) changed only the F-22E tree and added the F-35C; the F-22E column was checked again on 5.6.0 (marked ⁵), the
+F-35C has its own table below, the other seven are kit 5.0's results on the same trees:
 
-| Check | F-22E 5.5.2 ⁵ | Ifrit 1.8.3 | Revoker 1.8.6 | Compass 0.7.3 | Ternion 0.5.1 | Su-30 0.7.3 | Vortex 0.8.3 | J-20B 0.2.9 |
+| Check | F-22E 5.6.0 ⁵ | Ifrit 1.8.3 | Revoker 1.8.6 | Compass 0.7.3 | Ternion 0.5.1 | Su-30 0.7.3 | Vortex 0.8.3 | J-20B 0.2.9 |
 |---|---|---|---|---|---|---|---|---|
 | Tree = the release's own Source zip (normalised: notes moved, airframe data and build output removed) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Plugin rebuilt with `UNIFIED=1`, byte-identical to the shipped release DLL | ⏳ ¹ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 | Core file the split layout ships (`native/prebuilt/<Lib>.dll`) = the core inside the shipped release DLL ⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Bench compiles from this folder with the Linux native core (`fcs.py bench <jet> build`), no airframe files present | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ² |
-| Bench flies `fcs.py fly <jet> pull-roll` (airframe files supplied, §5): native solves, 0 fallbacks, 144 coupled LPs | ✅ 3,767 | ✅ 7,336 | ✅ 7,121 | ✅ 7,145 | ✅ 7,147 | ✅ 7,205 | ✅ 7,255 | — ² |
-| Same case with `NativeAllocatorCheck=2` (every solve both ways): differences / solves; flight CSV identical to the native run | 0 / 3,767 ✅ ⁶ | 0 / 7,336 ✅ | 0 / 7,121 ✅ | 0 / 7,145 ✅ | 0 / 7,147 ✅ | 0 / 7,205 ✅ | 0 / 7,255 ✅ | — |
+| Bench flies `fcs.py fly <jet> pull-roll` (airframe files supplied, §5): native solves, 0 fallbacks, 144 coupled LPs | ✅ 3,769 | ✅ 7,336 | ✅ 7,121 | ✅ 7,145 | ✅ 7,147 | ✅ 7,205 | ✅ 7,255 | — ² |
+| Same case with `NativeAllocatorCheck=2` (every solve both ways): differences / solves; flight CSV identical to the native run | 0 / 3,769 ✅ ⁶ | 0 / 7,336 ✅ | 0 / 7,121 ✅ | 0 / 7,145 ✅ | 0 / 7,147 ✅ | 0 / 7,205 ✅ | 0 / 7,255 ✅ | — |
 | STOVL case (`fcs.py fly vortex hover`: conversion at 250 km/h, decelerate to a hover) | — | — | — | — | — | — | ✅ 252 → 6 km/h, height 300–347 m, check=2: 0 / 58,737 | — |
 | Cloned by `fcs.py new` → bench builds, and the clone flies the same case as its reference (identical CSV) | ✅ ³ | — | ✅ | — | — | — | ✅ STOVL case | — |
-| Shared files (`fcs.py check`) | `AsymCap.cs`, `CoupledCap.cs` identical on all eight; `AsymShared.cs` in five texts (F45) | | | | | | | |
-| **This release flown in game** (its own notes) | ✅ 30 Nov, flown and found acceptable by the author (built from his 5.5.1 flight; 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown too) | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ not benched, not flown |
+| Shared files (`fcs.py check`) | `AsymCap.cs`, `CoupledCap.cs` identical on all nine; `AsymShared.cs` in six texts with the F-35C (F45) | | | | | | | |
+| **This release flown in game** (its own notes) | ❌ 5.6.0 bench and log replays only (5.5.2 was flown and found acceptable on 30 Nov; 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown too) | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ not benched, not flown |
 | Kit 3.1 release of this jet flown and passed by the author (Tom, 12 Nov) | ✅ 4.3.0 | ✅ 1.3.0 | ✅ 1.4.1 | ✅ 0.5.0 | ✅ 0.4.0 | ✅ 0.6.0 | (not in kit 3.1) | (not in kit 3.1) |
 
 ¹ The game's `Managed` and `BepInEx/core` folders were not available to this build of the kit, so no plugin DLL was compiled
@@ -2736,21 +2789,38 @@ J-20B's `NOEMBED` build pattern, which shipped as its C#-only zip; its core file
 `python fcs.py build <jet> --unified --check <the release DLL>` to make the check on your machine.
 ² The J-20B bench flies only from a `j20_airframe.json` extracted from Reasonix's mod (not in the kit, none on hand here). With
 any other airframe file the FCS waits for the mod's surface system and the run stops (§3).
-³ The F-22E clone's bench did not compile before the kit 5.0 fix to the clone tool (F46). Kit 5.1: the 5.5.2 clone's bench
-builds and flies `pull-roll` byte-identical to the reference.
-⁵ Kit 5.1, F-22E 5.5.2 only. Also checked: all seven `fcs.py fly` presets with TVC on and off under `NativeAllocatorCheck=2`
+³ The F-22E clone's bench did not compile before the kit 5.0 fix to the clone tool (F46). Kits 5.1 and 5.2: the 5.5.2 and
+5.6.0 clones' benches build and fly `pull-roll` byte-identical to the reference.
+⁵ Kit 5.2, F-22E 5.6.0: all seven `fcs.py fly` presets with TVC on and off under `NativeAllocatorCheck=2` (14 runs, 54,537
+solves, 0 differences, 0 fallbacks); the static `bench cmsweep` at 400 km/h (stabs 0, up to 57°) byte-identical to 5.5.2's
+(5.6.0's post-stall couple starts at 67.5°); core = the one in the shipped 5.6.0 DLL (sha256 of the DLL `c1d78522`). Kit 5.1,
+F-22E 5.5.2: Also checked: all seven `fcs.py fly` presets with TVC on and off under `NativeAllocatorCheck=2`
 (14 runs, 54,454 solves, 0 differences, 0 fallbacks); the static `bench cmsweep` at 400 km/h (stabs 0) and 250 km/h (stabs
 −30) byte-identical to 5.1.1's (the airframe did not change, so §24.11's numbers stand); `fcs.py check` unchanged (F45). The
 plugin DLL was again not compiled here (no game assemblies); the 5.5.2 notes say its packaged source rebuilt the release DLL
 byte for byte (sha256 `f9094d03`).
 ⁶ All 386 flight columns identical. Two bench diagnostic columns, `aReachKick` and `aReachUsed`, differ: they tally the C#
 reach pass and stay 0 when the native core solves.
-⁴ Read out of each release DLL's resources with `dnfile` and compared byte for byte. sha256: F-22E `971a0875` (5.5.2; 5.1.1 was `3629970b`), Ifrit
+
+**F-35C Lightning II 0.1.6** (kit 5.2, airframe file supplied from the release's source, not committed):
+
+| Check | F-35C 0.1.6 |
+|---|---|
+| Tree = the release's Source zip, normalised (`import_release.py`: notes moved, `f35c_airframe.json` and the Raptor's files removed); `build.sh` given the kit's split default, the defaults table kept in both layouts | ✅ |
+| Core file = the core inside the shipped release DLL (`dnfile`): sha256 `971a0875`, byte-identical to the F-22E's; the embedded defaults table = `f35c_bench.cfg` minus comments | ✅ / ✅ |
+| Bench compiles (`fcs.py bench f35c build`) | ✅ |
+| Bench flies `fcs.py fly f35c pull-roll`: native solves, 0 fallbacks, 144 coupled LPs | ✅ 3,773 (AoA 55.2°, roll 96 °/s, sideslip 5.3°) |
+| Native core vs C# twin | ❌ **F48**: the check stops at solve 7 (1 mismatch); native vs `NativeAllocator=0` runs differ by ≤ 0.002° AoA. With the grid scan's node scores put back (scratch copy): 0 / 3,773 |
+| Table kernels, sweep, coupled LP native vs C# (each switched alone) | ✅ identical flight CSVs |
+| Clone | — (`new_airframe.py` does not take `--from f35c`; for a coplanar-stab port clone the F-22E) |
+| This release flown in game | ❌ 0.1.6 bench only (its notes: the default limits fly bit-identical to 0.1.5; earlier 0.1.x builds were flown and their logs drove the next release) |
+| Plugin DLL compiled here | ⏳ no game assemblies, as ¹ |
+⁴ Read out of each release DLL's resources with `dnfile` and compared byte for byte. sha256: F-22E `971a0875` (5.4.0 – 5.6.0; 5.1.1 was `3629970b`) and the F-35C (the same core), Ifrit
 `d2fe30b4`, Revoker and J-20B `0f400537` (the same core), Compass `180cc697`, Ternion `27393d13`, Su-30 `78d19a80`, Vortex
 `e20c7b99` (also the Vortex Family's `VortexFamily_FcsCore.dll`).
 
-What that means for you: the source here *is* the source of the eight releases. The kit 3.1 releases of the first six jets were
-flown and passed by the author; F-22E 5.1.1 and 5.5.2 have been flown (5.5.2 found acceptable, 30 Nov),
+What that means for you: the source here *is* the source of the nine releases. The kit 3.1 releases of the first six jets were
+flown and passed by the author; F-22E 5.1.1 and 5.5.2 have been flown (5.5.2 found acceptable, 30 Nov; 5.6.0 not yet),
 and the other releases since are compiled and benched (their
 `release-notes/` say so one by one). **The bench is an approximation and may not be accurate:** where a bench number and the
 game disagree, the game is the reference. The bench is good for direction and A-vs-B regressions, never for absolute numbers
@@ -2838,7 +2908,7 @@ logged high-AoA reversal's sideslip (12.6° against 23.9°).
 
 Everything found and done since the first kit: §19.1–19.7 cover kit 1 (5 Nov 2026: F-22E 3.0.1, Ifrit 0.16.0, Revoker 0.8.2)
 to kit 2.0 (10 Nov); §19.8–19.14 kit 2.0 to 3.0 (12 Nov); §19.15–19.22 kit 4.0 (18 Nov); §19.23 kit 4.1 (20 Nov); §19.24 kit 5.0
-(27 Nov); §19.25 kit 5.1 (30 Nov). One entry per problem: what was seen, what caused it, what was done, and how far it is verified. "Bench" means
+(27 Nov); §19.25 kit 5.1 (30 Nov); §19.26 kit 5.2 (1 Dec). One entry per problem: what was seen, what caused it, what was done, and how far it is verified. "Bench" means
 the offline simulator only; "flown" means Tom flew it in game. Quotes are Tom's. The full notes for each version are in the
 jet's `release-notes/` or `CHANGELOG.md`; findings documents are named where they exist.
 
@@ -3541,6 +3611,43 @@ bench (not zero); the push-through-zero step at a coincident roll reversal; the 
 keep the kit's relative paths, plus `latwin.py`; the 5.2–5.5 analysis scripts in `studies/an_5x/` as they were used;
 `docs/` regenerated (727 config keys).
 
+### 19.26 Kit 5.1 → kit 5.2 (1 Dec): F-22E 5.6.0, the F-35C Lightning II 0.1.6
+
+**F-22E 5.6.0** (bench and log replays, not flown; `reference/F22E-FCS-5.6.0/release-notes/F22E_NO_FCS_5.6.0_notes.md`):
+- **Surface chatter about 30 % less** (share of airborne time in reversal trains of ≥ 0.3°: 10.1 → 6.9 %; ≥ 1°: 4.2 → 3.0 %),
+  two changes at the source, no filter, latch or slower actuator:
+  - **Rate plans land on a straight line** (`PlanLandK` / `PlanLandKQ` 12, `RateTraj.Step`): the square-root closing curve has
+    unbounded gain at zero error, so every small move of the target flipped the fed-forward acceleration. Inside a small band
+    the plan now closes at K × error.
+  - **Moving a surface costs the allocator 10× more** (`WingMoveCost` 0.01 → 0.1, `StabMoveCost` 0.05 → 0.5). 30× (the F-35C's
+    value) let AoA overshoot 1° more in a reversal at the low-thrust 55° limit, so the Raptor took 10×.
+  - Response kept (replays: roll-rate error 13.7 → 12.1 °/s rms, peak sideslip 17.6 → 14.8°; full push to −45° 2.92 → 2.48 s).
+    Worse: sideslip in a reversal at the 55° limit at low thrust 9.4 → 10.2° mean, mid-AoA reversal 2.5 → 3.1°.
+- **Stability Assist off: no wall near 70–75° AoA** (`PostStallPitchCouple`, dev, default 1; 0 = 5.5.2): a nose-up couple with no
+  net force on the forward / aft body, fading in over 67.5–73° and sized so the stabs' range is centred on zero from 74° to 170°.
+  Up to 67.5° the airframe is 5.5.2's. Bench: at full thrust the nose now goes on round instead of bouncing at 61–75°; at low
+  thrust a slow pull tops out near 116° (momentum, not authority). Negative AoA unchanged.
+
+**F-35C Lightning II 0.1.0 → 0.1.6** (new jet, 30 Nov – 1 Dec; one line per release, `reference/F35C-FCS-0.1.6/release-notes/`):
+- **0.1.0** the F-22E 5.5.2 laws, allocator and core on the newer F-35C mod; the Raptor's aero model on its parts (§3); no TVC
+  (limits +55 / −50); buffs (thrust ×1.30, −2,000 lb empty, high-AoA drag relief); fuel held on the CG.
+- **0.1.1** flaperons ±30, the drag relief cut to 10 % at 45°, flaperons as the ground and air speed brake, slats modelled for this
+  airframe, the cockpit fuel page shows the balancing, the F-22E-only keys removed from both config files.
+- **0.1.2** the "bang bang" oscillation: the FCS under-modelled the leading-edge flaps' roll by 40 %.
+- **0.1.3** the pair hold switched sides every ~0.3 s (1.4 Hz cycle at 30–37° AoA): `PairHoldPredict`, the leading axis waits for
+  where the other will be; stabs stall at 15° averaged over the whole stab (two-zone outboard curve).
+- **0.1.4** `CoordNewton` mode 2 (every surface refined continuously); four chatter experiments added but left off
+  (`StallCommitK`, `FoldSplitK`, `GridHorizonT`, `SmoothTables`); with Stability Assist off, no AoA limit.
+- **0.1.5** chatter about half of 0.1.4's: the plan landing and 30× move costs (ported to the F-22E as 5.6.0).
+- **0.1.6** one AoA limit pair (`AoALimitPositive` / `Negative`, 55 / 50); the dead `NoTvc…` caps retired with a one-time move
+  of their values. Default flight bit-identical to 0.1.5 on the bench.
+
+**The kit itself (5.2):** the F-22E tree updated from the 5.6.0 release (five plugin files, bench program / replay / stub, notes,
+the chatter scripts as `studies/chatter-5.6.0/`); the F-35C imported with `import_release.py` (new `F35C` entry), its `build.sh`
+given the kit's split default with the defaults table kept, `DevUnlock/build-dev.sh` taking `NO_GAME`; `fcs.py` knows the
+F-35C (`f35c`, aliases `f35`, `lightning`; embeds the defaults table in both layouts; `fcs.py data f35c` explains its airframe
+file); `docs/` regenerated (737 keys, 84 files). New finding F48.
+
 [↑ Contents](#contents)
 
 ## 20. History and further reading
@@ -3555,7 +3662,7 @@ keep the kit's relative paths, plus `latwin.py`; the 5.2–5.5 analysis scripts 
 - `docs/design-history/F22E_FCS_handoff_2.31.0.md`: the F-22E state at 2.31.0.
 - `reference/<Jet>/native/README.md`: the native core's rules, build and checks (F-22E's is the fullest).
 - `docs/design-history/F22E_airframe_X2_handoff_2026-11-09.md`: the build hand-off for the F-22E's X2 airframe (goals, decision,
-  acceptance targets, phase 2), with the study kit in `reference/F22E-FCS-5.5.2/studies/x2_study_kit/`.
+  acceptance targets, phase 2), with the study kit in `reference/F22E-FCS-5.6.0/studies/x2_study_kit/`.
 - Documents named `claude/...md` in this manual are the author's project notes (6–26 Nov findings); they are not in the kit, and
   what they found is summarised in §8, §10.7–10.8 and §19.
 - Each reference tree's `release-notes/` and its `README.md` / `bench/CALIBRATION*.md` / `bench/DAMAGE.md`.
@@ -3572,7 +3679,8 @@ governor) → 0.16 → 0.17 (push-over hand-offs) → 1.0.0 (several cores) → 
 0.6.5 (17 Nov). Vortex 0.1.0 (16 Nov, clone of Revoker 1.4.2) → 0.3.0 (shared code) → 0.5.10 (18 Nov) → 0.6.0 (20 Nov) →
 0.6.2 (reproducible core) → 0.6.7 (one aero model) → 0.7.x (Vortex Family) → 0.8.3. J-20B 0.1.0 (23–24 Nov, clone of Revoker
 1.6.0) → 0.2.0 → 0.2.9. F-22E → 4.6.0 (slat physics) → 4.8.x (two-zone coplanar-stab airframe) → 5.0–5.1.1 (robust allocator,
-horizon objective) → 5.4.0 (clean-pose allocator) → 5.5.2 (pair-hold governor, demand-sized roll reserve). Ifrit → 1.8.3, Revoker → 1.8.6, Compass → 0.7.3, Ternion → 0.5.1, Su-30 → 0.7.3 (the shared laws).
+horizon objective) → 5.4.0 (clean-pose allocator) → 5.5.2 (pair-hold governor, demand-sized roll reserve) → 5.6.0 (plan landing, post-stall couple). F-35C 0.1.0 (30 Nov, clone of
+F-22E 5.5.2) → 0.1.3 (predicting pair hold) → 0.1.6. Ifrit → 1.8.3, Revoker → 1.8.6, Compass → 0.7.3, Ternion → 0.5.1, Su-30 → 0.7.3 (the shared laws).
 
 **Kit editions:** 1.0 (5 Nov 2026: F-22E 3.0.1, Ifrit 0.16.0, Revoker 0.8.2); 2.0 (10 Nov 2026: six jets, §19.1–19.7); 3.0
 (12 Nov 2026: F-22E 4.3.0, Ifrit 1.3.0, Revoker 1.4.1, Compass 0.5.0, Ternion 0.4.0, Su-30 0.6.0; native core, coupled check,
@@ -3580,7 +3688,7 @@ loaded reversals, flying backwards, ground brakes; §19.8–19.14); 3.1 (12 Nov 
 F-22E 4.5.1, Ifrit 1.5.0, Revoker 1.5.0, Compass 0.6.0, Ternion 0.4.2, Su-30 0.6.5 and the new Vortex 0.5.10; shared
 asymmetric-load code, engine-out zero-thrust match, STOVL; §19.15–19.22); 4.1 (20 Nov 2026: Vortex 0.6.2; §19.23); 5.0 (27 Nov
 2026: F-22E 5.1.1, Ifrit 1.8.3, Revoker 1.8.6, Compass 0.7.3, Ternion 0.5.1, Su-30 0.7.3, Vortex 0.8.3 and the new J-20B 0.2.9;
-the split build, `fcs.py`, §24.11; §19.24); 5.1 (30 Nov 2026: F-22E 5.5.2; §19.25).
+the split build, `fcs.py`, §24.11; §19.24); 5.1 (30 Nov 2026: F-22E 5.5.2; §19.25); 5.2 (1 Dec 2026: F-22E 5.6.0 and the new F-35C 0.1.6; §19.26).
 
 [↑ Contents](#contents)
 
@@ -3765,7 +3873,7 @@ $\ddot\alpha_\text{max}$ in the current state: thrust, nozzle angle, stall, load
 
 A **gain schedule** stores tuned numbers per flight condition (speed, AoA, altitude) and interpolates. It works on a known,
 undamaged aircraft. This FCS reads authority and limits from the **live** state instead: surface models at their actual local
-AoA, live thrust, measured accelerations (design rule 1, README §14). The payoff is that one law works across eight very
+AoA, live thrust, measured accelerations (design rule 1, README §14). The payoff is that one law works across nine very
 different airframes, with damage and stores, without retuning tables per jet. The price is complexity: every model has to be
 right, and the bench has to check it.
 
@@ -3785,7 +3893,7 @@ right, and the bench has to check it.
 
 ### 22.1 The loop every change went through
 
-About 800 builds (Sept–Nov 2026), close to 400 release notes across the eight jets, each through the same loop:
+About 800 builds (Sept–Dec 2026), close to 400 release notes across the nine jets, each through the same loop:
 
 1. **Report.** The pilot flies and describes what felt wrong, in his words, with the flight log (`Telemetry` CSV, one row per
    tick, 260+ columns) and `LogOutput.log`.
@@ -3858,7 +3966,7 @@ checks and the next flight are what caught those, not the agent.
 Porting from this kit without an LLM is realistic; developing new laws at this pace is not. What to expect, and how to keep
 it manageable:
 
-- **Time.** Rough estimates, not tested with a human porter: a jet close to one of the eight references (same kinds of
+- **Time.** Rough estimates, not tested with a human porter: a jet close to one of the nine references (same kinds of
   effectors) flies sanely after days of work and reaches reference quality after weeks of flying and logs. A new effector type
   (canted nozzles, an unusual surface) means understanding the allocator and the capacity estimator: weeks to months.
 - **Size.** `FcsController.cs` is 11,400 lines on the F-22E, with 326 config bindings. Read `Tick` top to bottom once (README
@@ -3869,7 +3977,7 @@ it manageable:
   and its relatives, `Camber`, `AirfoilTable`), the native kernels and their load-time self-test twin no longer match your C#,
   and the self-test **still passes** (it compares the kernel to its twin, not to your new code). Turn the kernels off
   (`NativeTables=false`, `NativeSweep=false`) or keep the Rust in sync (`native/README.md`).
-- **One jet at a time.** A fix you make on your jet stays on your jet. Don't try to keep a port in step with all eight
+- **One jet at a time.** A fix you make on your jet stays on your jet. Don't try to keep a port in step with all nine
   references; take the reference's newer release notes as a list of things to consider.
 - **The bench is required, not optional.** Without it, every test is a flight. Build the bench model (README §9.2), check it
   against one flight log before trusting it, and reuse `bench/an/` scripts rather than writing new ones.
@@ -3888,7 +3996,7 @@ it manageable:
 
 The FCS can only use the authority the airframe gives it. Most of the hard problems in §8 and §19 were partly airframe
 problems. This section collects what was learned about shaping a Nuclear Option airframe so a real FCS can fly it well.
-Every recommendation names the jet and the evidence. These are lessons from eight airframes, not universal targets.
+Every recommendation names the jet and the evidence. These are lessons from nine airframes, not universal targets.
 
 ### 24.1 What the game models, and what it leaves out
 
@@ -4010,7 +4118,7 @@ Add vortex lift only with a pitch check across the whole AoA range (§24.2), and
 
 ### 24.10 Configurations not done yet
 
-Seven of the eight reference jets are conventional take-off jet fighters with fixed wing geometry; the Vortex adds **STOVL**
+Eight of the nine reference jets are conventional take-off jet fighters with fixed wing geometry; the Vortex adds **STOVL**
 (§8.27), for one lift system: the FS-20's lift fan, roll posts and three-bearing swivel nozzle. Configurations that **none of
 them covers** yet, and what each would need beyond this kit (expectations, not tested):
 - **Other VTOL / STOVL systems** (lift jets, reaction-control puffers, tilt-rotors, a Harrier-style four-nozzle layout): the
@@ -4026,7 +4134,7 @@ them covers** yet, and what each would need beyond this kit (expectations, not t
   the Revoker and Ternion, but not with a strongly unstable layout.
 - **Propeller aircraft:** torque, P-factor and slipstream over the tail are not modelled.
 - **Thrust reversers, independent 3D nozzles, or more than two engines:** the TVC effectors and the engine-out logic assume
-  what the eight jets have.
+  what the nine jets have.
 
 If you port to one of these, expect new effector types, new failure modes and new laws, not just a port. Please share what you
 find: it is how this solution library grew.
@@ -4042,7 +4150,7 @@ similar designs where the tail is not set low under the wing. It is what the F-2
 bench model. It does not reproduce the real aircraft's aerodynamics exactly: it is informed guesswork that aims at least to
 match how jets with this layout behave in general. The numbers in the model (zone share, upwash, stall point) were chosen to
 match that behaviour, not measured. F-22E 5.1.1 (flown 26 Nov) and 5.5.2 (flown 30 Nov) fly it; 5.2–5.5.2 change only the laws and the allocator
-(5.5.2's static sweep is byte-identical to 5.1.1's); the 4.8.x builds that shaped it were bench-tested, and their notes say which were flown.
+(5.5.2's static sweep is byte-identical to 5.1.1's, 5.6.0's to 5.5.2's below 67.5° AoA, where its post-stall couple starts); the 4.8.x builds that shaped it were bench-tested, and their notes say which were flown.
 
 #### What a coplanar tail does differently
 
@@ -4066,7 +4174,7 @@ A coplanar, close-coupled tail behaves differently:
 Nuclear Option has **no interference between parts**: every part reads its own lift chart at its own free-stream AoA (§24.1).
 So each of these effects must be added as a model, and it must be mirrored in the FCS's own tables (§24.9 step 3).
 
-#### The model that flies (F-22E 5.1.1 – 5.5.2 defaults)
+#### The model that flies (F-22E 5.1.1 – 5.6.0 defaults)
 
 | Piece | Setting | What it does |
 |---|---|---|
@@ -4086,7 +4194,7 @@ the AoA rises); negative means relaxed or unstable. On a jet the size of the F-2
 length. Past about 40° the normal force peaks, so the ratio stops meaning anything. Read the **pitch stiffness** there instead
 (dq̇/dα, the change in pitch acceleration per degree of AoA; negative is stable).
 
-Measured for this kit on the F-22E 5.1.1 bench, and re-run on 5.5.2 for kit 5.1 with byte-identical output (`bench cmsweep`, 400 km/h, stabs and flaperons at 0, slats on schedule, no
+Measured for this kit on the F-22E 5.1.1 bench, and re-run on 5.5.2 (kit 5.1) and 5.6.0 (kit 5.2, 400 km/h up to 57°) with byte-identical output (`bench cmsweep`, 400 km/h, stabs and flaperons at 0, slats on schedule, no
 thrust; central difference over ±1°). "Cal" is the bench's log-calibrated frame (31 Oct fit); "model" is the game's aero as
 written, at the nominal CG.
 

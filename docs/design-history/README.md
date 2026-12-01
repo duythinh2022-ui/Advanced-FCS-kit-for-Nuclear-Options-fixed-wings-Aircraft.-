@@ -11,9 +11,9 @@ at the time, versions and line numbers have moved on, and "installed / not flown
 - `F22E_airframe_X2_handoff_2026-11-09.md` (9 Nov 2026): the build hand-off for the F-22E's relaxed-to-neutral airframe X2
   (shipped as 3.2.0, refined as X2e in 3.2.1): Tom's goals, why the package as asked failed on the bench, the acceptance
   targets, the open items and the phase-2 roll work. Its study kit (bench patch, fitting scripts, configs, results) is in
-  `reference/F22E-FCS-5.5.2/studies/x2_study_kit/`, and the 3.2.0 acceptance scripts in `studies/x2_acceptance/`.
+  `reference/F22E-FCS-5.6.0/studies/x2_study_kit/`, and the 3.2.0 acceptance scripts in `studies/x2_acceptance/`.
 
-- `reference/F22E-FCS-5.5.2/studies/Loaded_reversal_port_handoff_2026-11-10.md` and `F22E_loaded_reversal_4.1.0_to_4.1.2.diff` (10 Nov 2026): the F-22E 4.1.1 + 4.1.2 loaded roll-reversal fix,
+- `reference/F22E-FCS-5.6.0/studies/Loaded_reversal_port_handoff_2026-11-10.md` and `F22E_loaded_reversal_4.1.0_to_4.1.2.diff` (10 Nov 2026): the F-22E 4.1.1 + 4.1.2 loaded roll-reversal fix,
   how it was ported to the other five jets, with the diff (README §8.25).
 
 - `FCS_asym_unification_result_2026-11-17.md` (17 Nov 2026): the asymmetric-load code made one shared file on all seven jets of the time:

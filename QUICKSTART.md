@@ -6,7 +6,7 @@ Everything below is one command, `python fcs.py`, run from this folder. You need
 ```text
 python fcs.py                         what you can do, in plain words
 python fcs.py doctor                  what is installed and what is missing (each missing line says how to fix it)
-python fcs.py list                    the eight reference jets, and which one to start a port from
+python fcs.py list                    the nine reference jets, and which one to start a port from
 ```
 
 ## Build a plugin

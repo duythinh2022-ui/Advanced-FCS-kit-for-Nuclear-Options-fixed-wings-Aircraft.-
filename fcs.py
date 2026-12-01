@@ -33,7 +33,7 @@ REF = os.path.join(KIT, "reference")
 LOCAL = os.path.join(KIT, "fcs.local.json")      # your machine's settings (game folder, airframe data folders); not in git
 
 # ---------------------------------------------------------------------------------------------------------------------------
-# the eight reference jets. key -> facts the commands need. `zip` = the release's player-zip name stem.
+# the nine reference jets. key -> facts the commands need. `zip` = the release's player-zip name stem.
 JETS = {
     "f22e":    dict(folder="F22E", plugin="Aryx_F22E_StrikeRaptor.FCS", asm="Aryx_F22E_StrikeRaptor_FCS", zip="F22E-StrikeRaptor-FCS",
                     name="F-22E Strike Raptor (Aryx's mod)", bench="one", data=["bench/data/airframe_cal.json"], dmg="bench/data/f22e_damage.json",
@@ -60,9 +60,14 @@ JETS = {
     "j20b":    dict(folder="J20B", plugin="J20B_Weilong.FCS", asm="J20B_Weilong_FCS", zip="J20B-Weilong-FCS",
                     name="J-20B Weilong (Reasonix's mod)", bench="ifly", data=["bench/extract/j20_airframe.json"], dmg=None, owner="mod",
                     start="canards + all-moving fins, hooks the mod's own surface system (Reasonix.J20.AeroControl)"),
+    "f35c":    dict(folder="F35C", plugin="F35C_LightningII.FCS", asm="F35C_LightningII_FCS", zip="F35C-LightningII-FCS",
+                    name="F-35C Lightning II (the F35C_LightningII mod)", bench="one", data=["bench/data/f35c_airframe.json"], dmg=None, owner="mod",
+                    defaults_cfg="f35c_bench.cfg",
+                    start="F-22E laws on a no-TVC coplanar-stab jet: stabs, flaperons, rudders, slats; benched defaults embedded"),
 }
 ALIASES = {"f22": "f22e", "raptor": "f22e", "kr67": "ifrit", "fs12": "revoker", "ta30": "compass", "fs3": "ternion",
-           "su-30": "su30", "flanker": "su30", "fs20": "vortex", "j20": "j20b", "j-20b": "j20b", "weilong": "j20b"}
+           "su-30": "su30", "flanker": "su30", "fs20": "vortex", "j20": "j20b", "j-20b": "j20b", "weilong": "j20b",
+           "f35": "f35c", "f-35c": "f35c", "lightning": "f35c"}
 
 # manoeuvres: stick profiles as "time:value" points, straight lines between them (time in s from the start; +1 = full aft /
 # full right). T = run length. Every one can take ias=, alt=, thr= (0..1) and any FCS setting Name=value.
@@ -306,6 +311,14 @@ def compile_dll(k, out_dll, unified, defines=""):
         args += defines.split()
     if unified and core and os.path.isfile(core):
         args.append(f"-resource:{core},{lib}.dll")
+    if j.get("defaults_cfg"):   # F-35C: the benched settings as the embedded defaults table, the same lines build.sh embeds
+        src = os.path.join(t, j["defaults_cfg"])
+        if not os.path.isfile(src):
+            die(f"{j['defaults_cfg']} is missing from the tree.", "it is the F-35C's defaults table; restore it from git.")
+        dout = os.path.join(t, "obj_defaults.cfg")
+        lines = [l for l in open(src, encoding="utf-8").read().split("\n") if not l.startswith("#") and l.strip()]
+        open(dout, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+        args.append(f"-resource:{dout},F35C_Defaults.cfg")
     args.append(f"-out:{out_dll}")
     for which, name in refs_from_build_sh(t):
         args.append(f"-r:{os.path.join(m if which == 'M' else b, name)}")
@@ -842,6 +855,16 @@ def cmd_data(a):
         print(f"    3. python fcs.py data {k} --set <the folder with j20_airframe.json>")
         print("  With any other airframe file the bench stops: the FCS waits for the J-20B mod's surface system, which the bench builds")
         print("  only from a J-20 file (its \"j20\" block).")
+    elif k == "f35c":
+        print("  The F-35C bench flies f35c_airframe.json: the F-22E bench airframe (Aryx's mod, not published) scaled onto the")
+        print("  F-35C Lightning II mod's own model (not ours to publish either). To make it you need both:")
+        print("    1. the F-22E bench airframe: python fcs.py data f22e   (airframe_cal.json)")
+        print(f"    2. the mod's model: {os.path.relpath(os.path.join(t, 'tools', 'airframe', 'parse_model.py'), KIT)} reads F35C.Runtime.F35C.airframe.gz")
+        print("       from inside F35C_LightningII.dll; the mass model is tools/airframe/mass35.py")
+        print(f"    3. python {os.path.relpath(os.path.join(t, 'tools', 'airframe', 'gen35.py'), KIT)} f35c_airframe.json <scratch.cs>")
+        print("       (its input paths are the author's machine's: edit the top of gen35.py; never overwrite F35CAirframeData.cs")
+        print("       unless you mean to change the plugin's airframe)")
+        print(f"    4. python fcs.py data {k} --set <the folder with f35c_airframe.json>")
     else:
         print(f"  This jet comes from {'a mod' if j['owner'] == 'mod' else 'a Blueprinter design'} that is not ours to publish.")
         print("  Extract it from your copy with the scripts in bench/extract/ (MANUAL §9.2 and §4.3 of AGENTS.md), or ask the FCS author,")
@@ -856,7 +879,7 @@ def cmd_new(a):
     ask = lambda q, d=None: (input(f"  {q}{' [' + d + ']' if d else ''}: ").strip() or d)
     if not a.args:
         print("\nNew FCS port. A few questions (Enter keeps the suggestion):\n")
-        print("  Which reference is closest? " + ", ".join(k for k in JETS if k != "j20b") + "  (python fcs.py list explains them)")
+        print("  Which reference is closest? " + ", ".join(k for k in JETS if k not in ("j20b", "f35c")) + "  (python fcs.py list explains them)")
         frm = jet_key(ask("start from", "revoker"))
         title = ask("aircraft title as players see it, e.g. 'MiG-29A Fulcrum'")
         short = ask("short name for logs, e.g. 'MiG29'", re.sub(r"[^A-Za-z0-9]", "", (title or "Jet"))[:8])
