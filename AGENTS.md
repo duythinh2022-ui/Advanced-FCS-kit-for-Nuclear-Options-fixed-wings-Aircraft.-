@@ -62,8 +62,8 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
   `build.sh` (real DLL) + `bench.sh` (bench front end) + `native/` (Rust core, prebuilt DLL, `verify/` game-runtime checks) +
   `release-notes/`.
 - The source in this kit is the releases' source; with `UNIFIED=1` it is meant to rebuild the shipped release DLLs byte for byte
-  (checked for every jet up to kit 4.1; kit 5.0 could not re-run it, README §17 — run `fcs.py build <jet> --unified --check
-  <release DLL>` before relying on it). Keep it that way unless a change is intended.
+  (checked for every jet up to kit 4.1; kit 5.2 re-checked the F-22E 5.6.0 and F-35C 0.1.6, the others not since, README §17 —
+  run `fcs.py build <jet> --unified --check <release DLL>` before relying on it; the source order is the file system's, F49). Keep it that way unless a change is intended.
 - `docs/MODULE_MAP.md` gives every file a layer: LAW, MODEL, AERO, SYSTEM, GLUE, EXTRA, and how far each jet moved from its
   parent. `docs/CONFIG_REFERENCE.md` lists all 737 config keys with the nine jets' defaults. Regenerate both with
   `tools/gen_*.py` after changing sources.

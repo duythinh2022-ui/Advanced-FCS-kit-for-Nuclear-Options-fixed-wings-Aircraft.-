@@ -276,18 +276,25 @@ def refs_from_build_sh(t):
 
 
 def sources(t, plugin, k):
-    """the C# files build.sh compiles, in build.sh's order (C-locale sort of the path)"""
+    """the C# files build.sh compiles, in build.sh's order: `find`'s, i.e. the directory's own entry order, depth first.
+    The order changes only the metadata layout of the DLL, not what it does, but byte-for-byte checks against a release
+    need the same order the release was built with (kit 5.2, F49). Directory order is the file system's: the same tree on
+    another file system (NTFS sorts names) can give another order, so a --check can differ without any code change."""
     skip = {"bench", "DevUnlock", "tools", "obj", "bin"}
     if k == "ternion":
         skip.add("native")
     out = []
-    base = os.path.join(t, plugin)
-    for dp, dn, fn in os.walk(base):
-        dn[:] = [d for d in dn if d not in skip]
-        for f in fn:
-            if f.endswith(".cs"):
-                out.append(os.path.relpath(os.path.join(dp, f), t).replace(os.sep, "/"))
-    return sorted(out, key=lambda p: p.encode())
+
+    def walk(d):
+        with os.scandir(d) as it:
+            for e in it:
+                if e.is_dir(follow_symlinks=False):
+                    if e.name not in skip:
+                        walk(e.path)
+                elif e.name.endswith(".cs"):
+                    out.append(os.path.relpath(e.path, t).replace(os.sep, "/"))
+    walk(os.path.join(t, plugin))
+    return out
 
 
 def compile_dll(k, out_dll, unified, defines=""):

@@ -34,6 +34,20 @@ call sites. Native core unchanged.
 
 **Not flown** (the default flight is the same as 0.1.6's by construction and on the bench).
 
+## Build
+
+- Compiled against the game's assemblies (from your install) and BepInEx 5.4.23.5's `BepInEx.dll` / `0Harmony.dll` (the
+  official release zip). Same toolchain check: the 0.1.6 source rebuilds your shipped 0.1.6 DLL byte for byte (sha256 `71b2fa0f…`).
+- `F35C_LightningII_FCS.dll` 0.1.7: single file, native core embedded as before, 1,602,048 bytes, sha256 `6ec34279477992e9…`.
+  Embedded core `971a0875…` and defaults table `14d5cd20…`: the same as 0.1.6's.
+- Dev DLL unchanged from 0.1.6 (sha256 `1cec3e64…`).
+
 ## Install
 
-Same files and layout as 0.1.6. No config change.
+Same files and layout as 0.1.6: replace `F35C_LightningII_FCS.dll` in your plugin folder (and `meta.json` if your mod manager
+uses it). No config change. Update the version in your mod manager, or a modpack may put the old DLL back.
+
+## Files
+
+- `F35C-LightningII-FCS-0.1.7.zip` (the plugin DLL), `Optional.F35C-LightningII-FCS-0.1.7-Dev.zip`,
+  `Source.F35C-LightningII-FCS-0.1.7.zip`, `meta.json`.

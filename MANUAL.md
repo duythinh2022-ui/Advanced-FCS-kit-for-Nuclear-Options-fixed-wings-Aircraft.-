@@ -37,7 +37,9 @@ front-door command for all of it (`python fcs.py`), and this manual.
 >   target (`PlanLandK`), and moving a surface costs the allocator 10× more; about 30 % less surface chatter on the bench.
 >   With Stability Assist off, a post-stall pitch couple (`PostStallPitchCouple`, from 67.5°) removes the wall near 70–75°
 >   AoA. Up to 67.5° the airframe is 5.5.2's. **Flown and found acceptable** by the author (1 Dec).
-> - Finding F48 (the F-35C's C# grid scan had drifted from its native core), found and fixed in F-35C 0.1.7. Everything is in §19.26.
+> - Finding F48 (the F-35C's C# grid scan had drifted from its native core), found and fixed in F-35C 0.1.7; F49 (`fcs.py build`
+>   compiled in another source order than `build.sh`), fixed: the F-22E 5.6.0 and F-35C 0.1.6 trees rebuild their release DLLs
+>   byte for byte. Everything is in §19.26.
 >
 > **Kit 5.1 (30 Nov 2026)** brings the F-22E from 5.1.1 to **5.5.2**. The other seven jets are unchanged (each is still its
 > newest release). What the F-22E gained, in short:
@@ -111,7 +113,7 @@ front-door command for all of it (`python fcs.py`), and this manual.
 > the way they point ([§8.24](#824-flying-backwards-the-mirrored-nose-axis)); the main brakes help steer on the ground
 > ([§8.26](#826-ground-steering-with-the-main-brakes)). New bench sets and game-runtime checks are in
 > [§10.8](#108-added-since-kit-20-1012-nov-all-six-benches), building the core in [§15.3](#153-build-the-native-core), and
-> eleven new failure modes in [§13](#13-failure-modes-we-have-hit) (F29–F39; kit 4.0 adds F40–F43, kit 4.1 F44, kit 5.0 F45–F47; kit 5.1 adds none; kit 5.2 F48). Kit 2.0 (10 Nov) added the Compass, Ternion and Su-30, multi-core
+> eleven new failure modes in [§13](#13-failure-modes-we-have-hit) (F29–F39; kit 4.0 adds F40–F43, kit 4.1 F44, kit 5.0 F45–F47; kit 5.1 adds none; kit 5.2 F48–F49). Kit 2.0 (10 Nov) added the Compass, Ternion and Su-30, multi-core
 > ticks, the F-22E's relaxed-to-neutral airframe and the push-over work. **Every problem and solution since the first kit
 > (5 Nov) is in [§19](#19-problem-and-solution-log)**.
 
@@ -2572,6 +2574,17 @@ plant. Each was found in flight telemetry, reproduced on the bench and fixed at 
   C#-only tallies; 0.1.7 native flies byte-identical to 0.1.6 native on all 7. In the game the F-35C runs the core by default, so
   its flight is unchanged; the C# fallback now matches it.
 
+**F49. `fcs.py build` did not reproduce a release that `build.sh` did** (found assembling kit 5.2)
+- *Symptom:* `fcs.py build f22e --unified --check <5.6.0 release DLL>` reported DIFFERENT, while `UNIFIED=1 bash build.sh` on the same
+  tree gave the release's exact bytes.
+- *Cause:* `build.sh` hands the compiler its sources in `find`'s order (the directory's own entry order); `fcs.py` sorted them.
+  The C# compiler lays out metadata in source order, so the two DLLs behave the same but differ in bytes.
+- *Fix (kit 5.2):* `fcs.py` walks the plugin folder as `find` does. Checked: F-22E 5.6.0 `--check` IDENTICAL; F-35C 0.1.7 the same
+  bytes from both, in both layouts.
+- *Still true:* directory order belongs to the file system. The same tree on another file system (NTFS lists names sorted) can
+  give another order, and then a `--check` reports DIFFERENT with no code change. The check is meaningful on the file system the
+  release was built on, or after sorting both sides' source lists the same way.
+
 **Lesson** (from the paper): every cost term in a nonlinear allocator needs consistent units with the error term, an explicit
 statement of which state it must not act in, and a test with a deliberately wrong model. Several failures were **bistable**: a
 case landed on either branch depending on a 3 kt change of entry speed, so release sets are flown at several speeds.
@@ -2774,7 +2787,7 @@ F-35C has its own table below, the other seven are kit 5.0's results on the same
 | Check | F-22E 5.6.0 ⁵ | Ifrit 1.8.3 | Revoker 1.8.6 | Compass 0.7.3 | Ternion 0.5.1 | Su-30 0.7.3 | Vortex 0.8.3 | J-20B 0.2.9 |
 |---|---|---|---|---|---|---|---|---|
 | Tree = the release's own Source zip (normalised: notes moved, airframe data and build output removed) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Plugin rebuilt with `UNIFIED=1`, byte-identical to the shipped release DLL | ⏳ ¹ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+| Plugin rebuilt with `UNIFIED=1`, byte-identical to the shipped release DLL | ✅ ¹ (5.6.0, kit 5.2) | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 | Core file the split layout ships (`native/prebuilt/<Lib>.dll`) = the core inside the shipped release DLL ⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Bench compiles from this folder with the Linux native core (`fcs.py bench <jet> build`), no airframe files present | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ² |
 | Bench flies `fcs.py fly <jet> pull-roll` (airframe files supplied, §5): native solves, 0 fallbacks, 144 coupled LPs | ✅ 3,769 | ✅ 7,336 | ✅ 7,121 | ✅ 7,145 | ✅ 7,147 | ✅ 7,205 | ✅ 7,255 | — ² |
@@ -2785,8 +2798,10 @@ F-35C has its own table below, the other seven are kit 5.0's results on the same
 | **This release flown in game** (its own notes) | ✅ 5.6.0 flown and found acceptable by the author (1 Dec; 5.5.2 on 30 Nov; 5.1.1, 5.2.1, 5.2.2 and 5.5.1 were flown too) | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ bench only | ❌ not benched, not flown |
 | Kit 3.1 release of this jet flown and passed by the author (Tom, 12 Nov) | ✅ 4.3.0 | ✅ 1.3.0 | ✅ 1.4.1 | ✅ 0.5.0 | ✅ 0.4.0 | ✅ 0.6.0 | (not in kit 3.1) | (not in kit 3.1) |
 
-¹ The game's `Managed` and `BepInEx/core` folders were not available to this build of the kit, so no plugin DLL was compiled
-here: neither the byte-for-byte check nor `fcs.py build` / the patched `build.sh` against the game's assemblies. The source is
+¹ Kit 5.2 (1 Dec): compiled against the game's `Managed` DLLs (from the author's install) and BepInEx 5.4.23.5's `BepInEx.dll` /
+`0Harmony.dll` (the official release zip). `fcs.py build f22e --unified --check` and `UNIFIED=1 bash build.sh` both rebuild the
+shipped F-22E 5.6.0 DLL byte for byte (sha256 `c1d78522`), and the F-35C 0.1.6 tree rebuilt its shipped DLL (`71b2fa0f`); the
+other seven jets were not re-checked. Before kit 5.2 the game's folders were not available to the kit build: neither the byte-for-byte check nor `fcs.py build` / the patched `build.sh` against the game's assemblies. The source is
 each release's own, and its plugin code is unchanged; the build scripts changed (§15.1). The split layout's main DLL is the
 J-20B's `NOEMBED` build pattern, which shipped as its C#-only zip; its core file is checked in the row above. Run
 `python fcs.py build <jet> --unified --check <the release DLL>` to make the check on your machine.
@@ -2818,7 +2833,7 @@ reach pass and stay 0 when the native core solves.
 | Table kernels, sweep, coupled LP native vs C# (each switched alone) | ✅ identical flight CSVs |
 | Clone | — (`new_airframe.py` does not take `--from f35c`; for a coplanar-stab port clone the F-22E) |
 | This release flown in game | ✅ 0.1.6 flown and found acceptable by the author (1 Dec); 0.1.7 flies the same with the core on (row above) |
-| Plugin DLL compiled here | ⏳ no game assemblies, as ¹ (0.1.7 has no release DLL yet: build it with `python fcs.py build f35c`) |
+| Plugin DLL compiled here | ✅ the 0.1.6 tree rebuilds the shipped 0.1.6 DLL byte for byte (sha256 `71b2fa0f`); 0.1.7 built in both layouts with `fcs.py build` and `build.sh` (same bytes): single file `6ec34279` (the release), split main DLL `cd4ade4d` + core `971a0875`; Dev DLL unchanged (`1cec3e64`) |
 ⁴ Read out of each release DLL's resources with `dnfile` and compared byte for byte. sha256: F-22E `971a0875` (5.4.0 – 5.6.0; 5.1.1 was `3629970b`) and the F-35C (the same core), Ifrit
 `d2fe30b4`, Revoker and J-20B `0f400537` (the same core), Compass `180cc697`, Ternion `27393d13`, Su-30 `78d19a80`, Vortex
 `e20c7b99` (also the Vortex Family's `VortexFamily_FcsCore.dll`).
@@ -3645,14 +3660,16 @@ keep the kit's relative paths, plus `latwin.py`; the 5.2–5.5 analysis scripts 
 - **0.1.5** chatter about half of 0.1.4's: the plan landing and 30× move costs (ported to the F-22E as 5.6.0).
 - **0.1.6** one AoA limit pair (`AoALimitPositive` / `Negative`, 55 / 50); the dead `NoTvc…` caps retired with a one-time move
   of their values. Default flight bit-identical to 0.1.5 on the bench. **Flown and found acceptable** by the author (1 Dec).
-- **0.1.7** (made with kit 5.2) the C# grid scan scores table nodes with their own entry again, so the C# allocator is the
+- **0.1.7** (made with kit 5.2, release DLL sha256 `6ec34279`) the C# grid scan scores table nodes with their own entry again, so the C# allocator is the
   native core's exact twin (F48); with the core on it flies byte-identical to 0.1.6.
 
 **The kit itself (5.2):** the F-22E tree updated from the 5.6.0 release (five plugin files, bench program / replay / stub, notes,
 the chatter scripts as `studies/chatter-5.6.0/`); the F-35C imported with `import_release.py` (new `F35C` entry), its `build.sh`
 given the kit's split default with the defaults table kept, `DevUnlock/build-dev.sh` taking `NO_GAME`; `fcs.py` knows the
 F-35C (`f35c`, aliases `f35`, `lightning`; embeds the defaults table in both layouts; `fcs.py data f35c` explains its airframe
-file); `docs/` regenerated (737 keys, 84 files). Finding F48, fixed as F-35C 0.1.7 in the kit's tree.
+file); `docs/` regenerated (737 keys, 84 files). Finding F48, fixed as F-35C 0.1.7 in the kit's tree; finding F49 (`fcs.py build`
+source order) fixed. With the game's DLLs available for the first time since kit 4.1, the F-22E 5.6.0 and F-35C 0.1.6 trees were
+shown to rebuild their release DLLs byte for byte, and the F-35C 0.1.7 release DLL was built from the kit's tree.
 
 [↑ Contents](#contents)
 
