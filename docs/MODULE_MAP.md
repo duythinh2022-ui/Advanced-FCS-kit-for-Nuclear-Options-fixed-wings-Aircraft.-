@@ -23,7 +23,7 @@ Line count of each file on each jet (— = the file does not exist on that jet).
 | LAW | `Lpf.cs` | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | First-order low-pass filter (scalar). |
 | LAW | `Lpf3.cs` | 23 | 23 | 23 | 23 | 23 | 23 | 23 | 23 | 23 | First-order low-pass filter (Vector3). |
 | LAW | `ParallelFcs.cs` | 327 | 327 | 327 | 327 | 327 | 327 | 327 | 327 | 327 | Threading (F-22E 3.1.0): the shared pool rules (FcsPool.Helpers = 1-3 helpers per jet), Claimable jobs the main thread can run inline, IndexFork fork-join, EffectorMirror copies. |
-| LAW | `RateTraj.cs` | 125 | 42 | 42 | 42 | 42 | 42 | 42 | 42 | 125 | Acceleration- and jerk-limited trajectory toward a target (command shaping of the pitch-rate target). |
+| LAW | `RateTraj.cs` | 137 | 42 | 42 | 42 | 42 | 42 | 42 | 42 | 137 | Acceleration- and jerk-limited trajectory toward a target (command shaping of the pitch-rate target). |
 | LAW | `Stovl.cs` | — | — | — | — | — | — | 6251 | — | — | Vortex: the F-35B-style STOVL laws - conversion on Flight Assist, translational-rate command in the hover, throttle as speed / ground-speed command with a zero-ground-speed detent, ship-relative hover, the lift-fan / roll-post / swivel-nozzle effector models fed to the same allocator. |
 | MODEL | `AirfoilTable.cs` | 93 | 134 | 134 | 134 | 134 | 134 | 134 | 134 | 93 | Lookup table of an airfoil's CL/CD vs AoA as the game samples it; knee / peak helpers. |
 | MODEL | `CantedTvc.cs` | — | — | — | — | — | 163 | — | — | — | Su-30: the AL-31FP single-axis nozzles canted 32 deg outboard. Each nozzle is one effector axis; symmetric = pitch, differential = proverse roll + yaw. |
@@ -53,7 +53,7 @@ Line count of each file on each jet (— = the file does not exist on that jet).
 | AERO | `SlatAero.cs` | 267 | — | — | — | — | — | — | — | 267 | F-22E 4.6.0: the leading-edge slats as their own aerodynamics (each slat keeps the panel behind it attached), the FCS's model of it. |
 | AERO | `SlatForce.cs` | 155 | — | — | — | — | — | — | — | 155 | F-22E 4.6.0: game-side slat forces (the panel's change for the slat's droop off schedule, and the slat plate's own). |
 | AERO | `StallStagger.cs` | 308 | 188 | 294 | 360 | 392 | 594 | 384 | 420 | 443 | Staggered stall: remapped airfoil copies per surface family (the game gets them via StallStaggerJobs; the FCS models use TableFor). |
-| AERO | `StallStaggerJobs.cs` | 204 | 264 | 264 | 264 | 264 | 319 | 264 | 264 | 220 | Injects the staggered/reshaped foils into the game's aero job chart array (AeroJobSettings.Schedule prefix). |
+| AERO | `StallStaggerJobs.cs` | 253 | 264 | 264 | 264 | 264 | 319 | 264 | 264 | 269 | Injects the staggered/reshaped foils into the game's aero job chart array (AeroJobSettings.Schedule prefix). |
 | AERO | `Strake.cs` | — | — | — | 80 | 80 | 85 | — | 81 | — | Compass / Ternion / Su-30: slender-strake (LERX) Polhamus vortex-lift curve with breakdown (StrakeVortexLift). |
 | AERO | `ThrustLine.cs` | — | — | — | — | — | 62 | — | — | — | Su-30: moves each nozzle's thrust force point to the CG's height (ThrustLineAtCg); the FCS's nozzle models use the same arm. |
 | AERO | `WingVortex.cs` | — | — | — | — | — | — | — | 52 | — | J-20B 0.1.8: inboard wing panels keep building lift in the LERX / canard vortex past the plain foil's knee. |
@@ -116,7 +116,7 @@ whose column is smallest for the files you care about.
 | LAW | `Lpf.cs` | identical | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `Lpf3.cs` | identical | identical | identical | identical | identical | identical | identical | identical |
 | LAW | `ParallelFcs.cs` | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 |
-| LAW | `RateTraj.cs` | 85 | identical | identical | identical | identical | identical | identical | 4 |
+| LAW | `RateTraj.cs` | 97 | identical | identical | identical | identical | identical | identical | 10 |
 | LAW | `Stovl.cs` | — | — | — | — | — | — | — | — |
 | MODEL | `AirfoilTable.cs` | 41 | identical | identical | identical | identical | identical | identical | identical |
 | MODEL | `CantedTvc.cs` | — | — | — | — | — | — | — | — |
@@ -146,7 +146,7 @@ whose column is smallest for the files you care about.
 | AERO | `SlatAero.cs` | — | — | — | — | — | — | — | identical |
 | AERO | `SlatForce.cs` | — | — | — | — | — | — | — | 2 |
 | AERO | `StallStagger.cs` | 142 | 114 | 70 | 42 | 210 | 112 | 130 | 137 |
-| AERO | `StallStaggerJobs.cs` | 74 | 20 | 6 | 6 | 65 | 10 | 6 | 30 |
+| AERO | `StallStaggerJobs.cs` | 117 | 20 | 6 | 6 | 65 | 10 | 6 | 34 |
 | AERO | `Strake.cs` | — | — | — | identical | 7 | — | — | — |
 | AERO | `ThrustLine.cs` | — | — | — | — | — | — | — | — |
 | AERO | `WingVortex.cs` | — | — | — | — | — | — | — | — |

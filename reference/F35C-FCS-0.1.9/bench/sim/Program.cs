@@ -250,6 +250,7 @@ internal static class Program
                  ?? typeof(FcsMom).GetField(k.Key, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                  ?? typeof(CapacityEstimator).GetField(k.Key, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                  ?? typeof(SlatEffector).GetField(k.Key, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+                 ?? typeof(RateTraj).GetField(k.Key, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                  ?? typeof(Effector).GetField(k.Key, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                  ?? typeof(AttribDbg).GetField(k.Key, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             if (f == null) throw new Exception("unknown key " + k.Key);

@@ -43,6 +43,10 @@ namespace Aryx_F22E_StrikeRaptor.FCS
 			public int length;
 
 			public readonly Dictionary<string, int> ids = new Dictionary<string, int>();
+
+			// 5.6.2: four values of each chart this plugin wrote, to tell "another plugin appended its charts" (ours are still
+			// where we put them) from "the game regenerated the array" (they are gone)
+			public readonly Dictionary<string, Vector4> sig = new Dictionary<string, Vector4>();
 		}
 
 		private static readonly List<Entry> entries = new List<Entry>();
@@ -109,9 +113,36 @@ namespace Aryx_F22E_StrikeRaptor.FCS
 				State st = states.GetOrCreateValue(__instance);
 				if (st.length != __instance.liftCharts.Length)
 				{
-					// charts regenerated (new JobManager) or never extended: forget the old ids
-					st.ids.Clear();
-					st.length = __instance.liftCharts.Length;
+					// 5.6.2 (Tom 1 Dec 23:07: FPS dropped for a few seconds after ejecting from one jet and spawning in another): the array's
+					// length changes whenever ANY FCS plugin appends its charts, not only when the game regenerates it. Every plugin read
+					// a length change as "regenerated", forgot its ids and appended its charts again, which changed the length for the
+					// next plugin: with an F-22E and an F-35C alive together (the abandoned jet and the new one) the two re-appended
+					// every physics tick, each time copying the whole and still growing array (23:03 log: charts 72 -> 208 in the first
+					// 16 rounds logged, and it went on until the abandoned jet was gone). Now a chart is forgotten only if it is
+					// really gone: beyond the end of the array or holding other values than we wrote. Appending by another plugin
+					// copies ours unchanged, so they stay.
+					int len = __instance.liftCharts.Length;
+					List<string> gone = null;
+					foreach (KeyValuePair<string, int> kv in st.ids)
+					{
+						if (!st.sig.TryGetValue(kv.Key, out Vector4 sg) || !SigMatches(__instance, kv.Value, len, sg))
+						{
+							if (gone == null)
+							{
+								gone = new List<string>();
+							}
+							gone.Add(kv.Key);
+						}
+					}
+					if (gone != null)
+					{
+						foreach (string g in gone)
+						{
+							st.ids.Remove(g);
+							st.sig.Remove(g);
+						}
+					}
+					st.length = len;
 				}
 				List<Entry> need = null;
 				for (int i = entries.Count - 1; i >= 0; i--)
@@ -163,6 +194,23 @@ namespace Aryx_F22E_StrikeRaptor.FCS
 			}
 		}
 
+		private const int SigA = 20, SigB = 64, SigC = 100;
+
+		private static bool SigMatches(AeroJobSettings js, int id, int len, Vector4 sg)
+		{
+			int off = id * StallStagger.ChartN;
+			if (id < 0 || off + StallStagger.ChartN > len || off + StallStagger.ChartN > js.dragCharts.Length)
+			{
+				return false;
+			}
+			return Same(js.liftCharts[off + SigA], sg.x) && Same(js.liftCharts[off + SigB], sg.y) && Same(js.liftCharts[off + SigC], sg.z) && Same(js.dragCharts[off + SigB], sg.w);
+		}
+
+		private static bool Same(float a, float b)
+		{
+			return a == b || (float.IsNaN(a) && float.IsNaN(b));
+		}
+
 		private static void Extend(AeroJobSettings js, State st, List<Entry> need)
 		{
 			AJ_handleMath(js).Complete();
@@ -185,6 +233,7 @@ namespace Aryx_F22E_StrikeRaptor.FCS
 					drag[off + i] = cd[i];
 				}
 				st.ids[e.key] = off / StallStagger.ChartN;
+				st.sig[e.key] = new Vector4(cl[SigA], cl[SigB], cl[SigC], cd[SigB]);
 			}
 			NativeArray<float> oldL = js.liftCharts;
 			NativeArray<float> oldD = js.dragCharts;

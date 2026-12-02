@@ -13,10 +13,10 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
   shared files (`fcs.py check`). The tree scripts underneath still work and are described below.
 - Nine complete reference FCS plugins live in `reference/`, forked in this order (each from the one before; the Vortex and
   the J-20B were cloned from the Revoker, the F-35C from the F-22E 5.5.2):
-  - `F22E-FCS-5.6.0/Aryx_F22E_StrikeRaptor.FCS/`: modded F-22E, rudders, stabs, flaperons, slats, pitch-only TVC, engine class
+  - `F22E-FCS-5.6.2/Aryx_F22E_StrikeRaptor.FCS/`: modded F-22E, rudders, stabs, flaperons, slats, pitch-only TVC, engine class
     `Turbofan`; the **two-zone coplanar-stab airframe** (`TwoZoneAirframe`, README §24.11; `false` = X2e, §8.15), the
     **horizon-objective allocator** (5.1.x), the **clean-pose allocator** (`AllocatorCleanPoses`, 5.4.0) and the **roll / yaw
-    pair-hold governor** with a demand-sized roll reserve (5.5.x), plan landing and the Stability-Assist-off post-stall couple (5.6.0); `studies/` (excluded from the build); `tools/battery/` (the 5.x batteries).
+    pair-hold governor** with a demand-sized roll reserve (5.5.x), plan landing and the Stability-Assist-off post-stall couple (5.6.0), the release-landing fix (5.6.1) and the aero-chart fix (5.6.2, README F50); `studies/` (excluded from the build); `tools/battery/` (the 5.x batteries).
   - `Ifrit-FCS-1.8.3/Ifrit_KR67.FCS/`: stock KR-67, canted tails = pitch + yaw (no rudders), split decelerons, pitch + roll TVC,
     `Turbojet`; also a canard law for the Multirole MTD variant.
   - `Revoker-FCS-1.8.6/Revoker_FS12.FCS/`: stock FS-12, canards (classified `Stabilator`), one rudder, delta elevons (outer
@@ -37,16 +37,16 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
     since 0.6.7 one learned aero model for the STOVL laws; since 0.7.x the **Vortex Family FCS** from the same source
     (`build-family.sh`, `-define:FAMILY_FCS`, `FamilyCompat`, `GeomGate`, the fingerprint `tools/gen_buildinfo.py` with
     `// FAMILY-FP EXCLUDE BEGIN/END` for B-only code: regenerate it, never edit `FcsBuildInfo.cs`).
-  - `F35C-FCS-0.1.7/F35C_LightningII.FCS/`: the F-35C Lightning II mod (not the US Jets Pack one): the F-22E 5.5.2 laws on a
+  - `F35C-FCS-0.1.9/F35C_LightningII.FCS/`: the F-35C Lightning II mod (not the US Jets Pack one): the F-22E 5.5.2 laws on a
     **no-TVC** coplanar-stab jet, the Raptor's aero model scaled onto the mod's parts (`F35CAirframe.cs`, generated
     `F35CAirframeData.cs` from `tools/airframe/gen35.py`), benched defaults embedded from `f35c_bench.cfg` (`F35CDefaults.cs`;
-    both build layouts embed it), `PairHoldPredict`, `CoordNewton` 2, one AoA limit pair; cockpit fuel page bridge. Core =
+    both build layouts embed it), `PairHoldPredict`, `CoordNewton` 2, one AoA limit pair; cockpit fuel page bridge; the release-landing fix (0.1.8) and the aero-chart fix (0.1.9, README F50). Core =
     the F-22E's bytes as `F35C_FcsCore`; bit for bit the C# twin since 0.1.7 (README F48).
 - **What changed since kit 1 (5 Nov) is README §19**, one entry per problem: §19.1–19.7 up to kit 2.0 (push-overs, the F-22E
   airframe, threading, fuel, no-TVC jets), §19.8–19.14 up to kit 3.0 (native core, coupled asymmetric-load check, loaded
   reversals, flying backwards, ground brakes, Su-30 0.2.4–0.6.0), §19.15–19.22 up to kit 4.0 (shared asymmetric-load code,
   engine-out zero-thrust match and recovery thrust, the Vortex), §19.23 kit 4.1 (Vortex 0.5.11–0.6.2), §19.24 kit 5.0 (every jet
-  to 26 Nov, the J-20B, the split build), §19.25 kit 5.1 (F-22E 5.1.1 → 5.5.2), §19.26 kit 5.2 (F-22E 5.6.0, the F-35C 0.1.7). Read the relevant part before touching any of those.
+  to 26 Nov, the J-20B, the split build), §19.25 kit 5.1 (F-22E 5.1.1 → 5.5.2), §19.26 kit 5.2 (F-22E 5.6.0, the F-35C 0.1.7), §19.27 kit 5.2.1 (F-22E 5.6.2, F-35C 0.1.9). Read the relevant part before touching any of those.
 - **The asymmetric-load system is meant to be one shared file** (`AsymShared.cs` + `AsymCap.cs` + `CoupledCap.cs`, README §2.19):
   the same text on every jet but the namespace line; per-jet behaviour only through `Plugin` settings. Check with
   `python fcs.py check`. **Kit 5.2 state (README F45):** `AsymCap.cs` and `CoupledCap.cs` are identical on all nine, but
@@ -62,7 +62,7 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
   `build.sh` (real DLL) + `bench.sh` (bench front end) + `native/` (Rust core, prebuilt DLL, `verify/` game-runtime checks) +
   `release-notes/`.
 - The source in this kit is the releases' source; with `UNIFIED=1` it is meant to rebuild the shipped release DLLs byte for byte
-  (checked for every jet up to kit 4.1; kit 5.2 re-checked the F-22E 5.6.0 and F-35C 0.1.6, the others not since, README §17 —
+  (checked for every jet up to kit 4.1; kit 5.2.1 re-checked the F-22E 5.6.2 and F-35C 0.1.9, the others not since, README §17 —
   run `fcs.py build <jet> --unified --check <release DLL>` before relying on it; the source order is the file system's, F49). Keep it that way unless a change is intended.
 - `docs/MODULE_MAP.md` gives every file a layer: LAW, MODEL, AERO, SYSTEM, GLUE, EXTRA, and how far each jet moved from its
   parent. `docs/CONFIG_REFERENCE.md` lists all 737 config keys with the nine jets' defaults. Regenerate both with
@@ -116,7 +116,7 @@ truth for *what the code does*; this file is the truth for *how to work on it*. 
 12. **Never overstate verification.** Report "compiled", "bench-only" or "flown", with numbers. Bench numbers are relative.
     The bench approximates the game and may not be accurate; the kit 3.1 releases (12 Nov) were flown and passed in game by the
     author; later releases (kit 4.0–5.1, 13–30 Nov) give their own flight status in their notes (F-22E 5.1.1 was flown on 26 Nov;
-    5.5.2 was flown on 30 Nov and found acceptable; F-22E 5.6.0 and F-35C 0.1.6 were flown on 1 Dec and found acceptable (F-35C 0.1.7 flies the same with the core on); most others are bench-tested only), and where the bench and the game disagree, the game is the reference (README §17).
+    5.5.2 was flown on 30 Nov and found acceptable; F-22E 5.6.0 and F-35C 0.1.6 were flown on 1 Dec and found acceptable (F-35C 0.1.7 flies the same with the core on); F-22E 5.6.2 and F-35C 0.1.9 (kit 5.2.1) are not flown yet; most others are bench-tested only), and where the bench and the game disagree, the game is the reference (README §17).
 13. **Judge the response curve on every manoeuvre** (Tom, 6 Nov): instant response, smooth rate, no spike, hitch, sudden
     slow-down, chatter or hesitation. Run the curve-quality checks (F-22E `bench/an/curveq.py`, README §10.3) and look at the
     time histories, not only peaks.
@@ -314,6 +314,9 @@ through §4.4 as law changes.
 - F-35C only: `DisableTVC` fixed on (the no-nozzle law always runs); the settings a player gets are the embedded table laid
   over the code defaults once per `F35CDefaults.Revision` (bump it when the table changes); `PairHoldPredict`; the four 0.1.4
   chatter experiments (`StallCommitK`, `FoldSplitK`, `GridHorizonT`, `SmoothTables`) send the allocator to C# when on.
+- Aero charts (README F50): the F-22E (5.6.2) and F-35C (0.1.9) forget their appended charts only when the values are gone or
+  changed; the other seven still use the array-length rule and ping-pong with any other FCS plugin. Port the F-22E
+  `StallStaggerJobs` rule at each jet's next release.
 - STOVL exists for one lift system only (the Vortex's). No reference jet exists for other lift systems, swing wings, tailless
   designs, propeller aircraft, thrust reversers or 3+ engines (README §24.10). Treat a port to one of those as new law work,
   and say so to the user.
