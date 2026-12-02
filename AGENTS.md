@@ -314,9 +314,9 @@ through §4.4 as law changes.
 - F-35C only: `DisableTVC` fixed on (the no-nozzle law always runs); the settings a player gets are the embedded table laid
   over the code defaults once per `F35CDefaults.Revision` (bump it when the table changes); `PairHoldPredict`; the four 0.1.4
   chatter experiments (`StallCommitK`, `FoldSplitK`, `GridHorizonT`, `SmoothTables`) send the allocator to C# when on.
-- Aero charts (README F50): the F-22E (5.6.2) and F-35C (0.1.9) forget their appended charts only when the values are gone or
-  changed; the other seven still use the array-length rule and ping-pong with any other FCS plugin. Port the F-22E
-  `StallStaggerJobs` rule at each jet's next release.
+- Aero charts (README F50): when the game's chart table grows, every jet checks that its own charts are intact before re-adding
+  them: the seven stock-lineage jets compare every value (`OwnChartsIntact`, since kit 3.1), the F-22E (5.6.2) and F-35C (0.1.9)
+  four sample values per chart. Before those two releases they re-added on any length change, which ping-ponged between them.
 - STOVL exists for one lift system only (the Vortex's). No reference jet exists for other lift systems, swing wings, tailless
   designs, propeller aircraft, thrust reversers or 3+ engines (README §24.10). Treat a port to one of those as new law work,
   and say so to the user.

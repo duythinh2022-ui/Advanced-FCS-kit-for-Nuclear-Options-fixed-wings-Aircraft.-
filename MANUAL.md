@@ -32,8 +32,8 @@ front-door command for all of it (`python fcs.py`), and this manual.
 >   always did: 1.8 / 0.4 °/s mean. `RateTraj.cs`.
 > - **FPS drop with two FCS jets alive** (F-22E 5.6.2, F-35C 0.1.9, finding F50): each plugin re-appended its aero charts
 >   whenever the game's chart array changed length, so two plugins took turns every physics tick and the array kept growing.
->   A chart is now re-added only when it is really gone. `StallStaggerJobs.cs`. **The other seven jets still have the old
->   rule** (F50).
+>   A chart is now re-added only when it is really gone. `StallStaggerJobs.cs`. The other seven jets never had the problem:
+>   they have compared their own charts since kit 3.1 (F50).
 > - Both trees rebuild their release DLLs byte for byte; neither release has been flown yet. Everything is in §19.27.
 >
 > **Kit 5.2 (1 Dec 2026)** brings the F-22E to **5.6.0** and adds a ninth jet, the **F-35C Lightning II** FCS **0.1.7**.
@@ -2607,10 +2607,12 @@ session log; kit 5.2.1)
 - *Fix (F-22E 5.6.2, F-35C 0.1.9):* a chart is forgotten only if it is really gone: past the end of the array, or holding
   different values than the plugin wrote (four sample values per chart are kept and compared). A model of two plugins over 300
   ticks: old rule 300 rebuilds each (108 M floats copied), new rule 1 each plus 1 after the game regenerates (35 k).
-- *Still open:* the Ifrit, Revoker, Compass, Ternion, Su-30, J-20B and Vortex trees here (and the author's F-35E) still use the
-  length rule. Any two of them, or one of them with an F-22E ≤ 5.6.1 / F-35C ≤ 0.1.8, still ping-pong while their jets are
-  alive together, AI jets included. Port the F-22E 5.6.2 `StallStaggerJobs` rule at each jet's next release. Not testable on
-  the bench (it does not run the game's aero job); check in game with two different FCS jets in one mission.
+- *Only these two:* the Ifrit, Revoker, Compass, Ternion, Su-30, J-20B and Vortex trees already check their own charts when the
+  table grows (`OwnChartsIntact`: every value of every chart they wrote, since kit 3.1), so they never re-add for another
+  plugin's charts. A length-rule plugin only ping-pongs with another length-rule plugin, which is why the author saw it only
+  with the F-22E (≤ 5.6.1) and the F-35C (≤ 0.1.8) alive together; the F-35C inherited the rule from the F-22E. The two fixes
+  differ (four sample values per chart against every value) but answer the same question. Not testable on the bench (it does
+  not run the game's aero job); check in game with both jets in one mission.
 
 **Lesson** (from the paper): every cost term in a nonlinear allocator needs consistent units with the error term, an explicit
 statement of which state it must not act in, and a test with a deliberately wrong model. Several failures were **bistable**: a
@@ -3742,8 +3744,8 @@ flown yet.**
   | Time to stay within ±2 °/s, mean | 1.13 s | 0.58 s | 0.93 s | 0.53 s |
 
   Chatter, scripted manoeuvres and replay errors are unchanged within noise (see the notes).
-- **FPS drop with jets of two FCS plugins alive together:** finding F50. *Fix (F-22E 5.6.2, F-35C 0.1.9):*
-  `StallStaggerJobs.cs` only; flight laws unchanged. Not testable on the bench.
+- **FPS drop with an F-22E and an F-35C alive together:** finding F50 (the other seven jets already had their own check).
+  *Fix (F-22E 5.6.2, F-35C 0.1.9):* `StallStaggerJobs.cs` only; flight laws unchanged. Not testable on the bench.
 - **Kit checks:** both trees rebuild their release DLLs byte for byte (`16ae3424`, `7a0b6238`); `pull-roll` under
   `NativeAllocatorCheck=2`: 0 differences on both (§17); `fcs.py check` unchanged (F45). The F-35C bench can set `RateTraj`
   statics (one lookup line in `bench/sim/Program.cs`).
